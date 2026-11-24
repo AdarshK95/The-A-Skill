@@ -1,12 +1,12 @@
 # IDE permissions — stopping the "Allow reading external files?" prompt
 
-With a global install the method lives under the user's home folder, outside the workspace, so VS Code Copilot asks for permission to read it. The agent resolves this; the user is asked only to approve. Follow the steps in order; stop at the first that works.
+With a global install the method lives under the user's home folder, outside the workspace, so a host may ask for permission before reading it (VS Code Copilot does; Antigravity has a setting for files outside the workspace). The agent resolves this; the user is asked only to approve. Follow the steps in order; stop at the first that works.
 
 ## 1. Look in the IDE first — no question to the user yet
 
 Before asking the user anything, find out whether the IDE can be told to trust the method folder permanently:
 
-- Search the IDE's settings (settings UI and the user `settings.json`) for a way to trust a folder or auto-approve file reads. Names to search, in this order: `chat.tools`, `autoApprove`, `external files`, `trusted`, `promptFiles`, `workspace trust`. Read each candidate's description. Read `settings.json` by key, never whole: it can hold tokens (`communication.md › Secrets stay unprinted`).
+- Search the IDE's settings (settings UI and the user `settings.json`) for a way to trust a folder or auto-approve file reads. Names to search, in this order: `chat.tools`, `autoApprove`, `external files`, `trusted`, `promptFiles`, `workspace trust`; on Antigravity `Non-Workspace File Access` and `Permission Grants`. Read each candidate's description. Read `settings.json` by key, never whole: it can hold tokens (`communication.md › Secrets stay unprinted`).
 - Check the IDE's own documentation or release notes if the settings are unclear (the host's help command or docs search).
 
 Found one that allows a folder or path pattern → show the user the exact setting and value, explain in one line what it does, and ask approval to set it. On yes: set it, Reload Window, read a method file to confirm the prompt is gone, report. Stop here.

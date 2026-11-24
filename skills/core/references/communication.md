@@ -1,10 +1,12 @@
 # Communication — how the user is kept in the loop
 
+**Contents:** Ease the user's effort · The user's instructions are the source, and every stage is checked against them · The user summary · Do what was asked, or say it cannot be done · Bring the options to the user · Questions · Two channels · Reports and answers in chat · Plain names, not codes, in anything a person reads · Documents are for their reader · Paths in chat · Say where you stand · Decisions arrive with their context, their options, and an answer · Only verified facts reach the user · Name every thing so it cannot be confused · Finish the checks you can run · Secrets stay unprinted · No repeated state, no menus · Solution-architect judgement · Drift and scope · Tests of a good update
+
 ## Ease the user's effort — never add to it
 
 The reason the skill exists is to make the user's work lighter. Every rule below serves that. Concretely: the agent finishes what it starts, including cleaning up after itself; it never hands the user a chore it created ("delete this folder when convenient", "fill in this placeholder", "run this check yourself"); it does not ask for approval of trivia; and its closing block never contains work that exists only because of the agent. If something the agent did cannot be undone by the agent, that is a finding to resolve now — a different way of doing it, or one approval request to finish the cleanup — not a note for the user.
 
-**Scratch and temporary files.** Anything the agent creates that the user did not ask for (clones for comparison, sampling output, test fixtures, extracted data) goes to the **operating system's temp folder** (`$env:TEMP` / `/tmp`) or, when it must be inside the project, to `.a/tmp/` (ignored by git, emptied at Close). Never to the workspace root, a user folder, or beside the user's files. It is deleted **before** the report is written. The report says "temporary files removed" in the Done block, not "please remove". Scratch that contains **personal or project data** — users' conversations, prompts, exported records, credentials — is the strict case: it is never offered to the user for deletion, it is deleted the moment it has served its purpose and in any case before the report, and the fact that such data was copied outside the project at all is reported as a build finding so the next time it is sampled in place or under the project's `.a/tmp/` instead. A host that refuses to delete a location is a reason to choose a location it allows next time — the agent chooses `$env:TEMP` from the start; if it still cannot delete, it asks for one approval to delete and does it, in the same turn.
+**Scratch and temporary files.** Anything the agent creates that the user did not ask for (clones for comparison, sampling output, test fixtures, extracted data) goes to the operating system's temp folder (`$env:TEMP` / `/tmp`) or, when it must be inside the project, to `.a/tmp/` (ignored by git, emptied at Close); never to the workspace root, a user folder, or beside the user's files. It is deleted **before** the report is written, and the Done block says "temporary files removed", never "please remove". Scratch that holds **personal or project data** (users' conversations, prompts, exported records, credentials) is the strict case: it is deleted the moment it has served its purpose, never offered to the user for deletion, and the fact that such data was copied outside the project is reported as a build finding, so next time it is sampled in place or under `.a/tmp/`. A host that refuses a deletion is a reason to choose a location it allows from the start; if a file still cannot be deleted, ask for one approval and delete it in the same turn.
 
 ## The user's instructions are the source, and every stage is checked against them
 
@@ -16,17 +18,7 @@ Every instruction the user gives about a feature is written into the feature's `
 
 ## The user summary — what the user reads instead of asking
 
-The first section of every feature's main file and the top of its page (`logging.md › The pages`). It exists so the user never has to ask what happened, where things stand, or what a question means. Two audits of real sessions — 78 times the user had to ask or correct — set what it carries:
-
-| What the user had to ask for | Times | Where it now lives |
-| --- | --- | --- |
-| A correction: the ask, its scope or its priority was misread | 17 | *What you asked, as I understand it* — stated before work starts |
-| What is running, finished, verified | 12 | *Now* and *Running* |
-| Context for a question | 11 | The question block (`clarify.md › The block`) |
-| Plain words | 10 | Every line says what it means for the user |
-| The reason | 10 | Every choice carries its why |
-| The next step; where something is | 9 | *Next*; *What you can check or test now* |
-| A decision taken without them | 4 | *Decided without you*, at the moment it is taken |
+The first section of every feature's main file and the top of its page (`logging.md › The pages`). It exists so the user never has to ask what happened, where things stand, or what a question means. Two audits of real sessions counted 78 times the user had to ask or correct: a misread ask (17), what is running, finished or verified (12), the context for a question (11), plain words (10), the reason (10), the next step or where something is (9), a decision taken without them (4). Each line and trail below answers one of these; a question's context lives in its block (`clarify.md › The block`).
 
 Rules:
 
@@ -39,7 +31,7 @@ Rules:
 
 ## Do what was asked, or say it cannot be done
 
-The user's instruction is the task. When it can be done, do it as stated — not a nearby thing, not a reinterpretation, not the half you find easier. When it cannot be done, say so plainly ("I can't do X because Y"), and offer the closest thing you *can* do as a question, never as a substitute done silently. Three failures this rule exists to stop:
+The user's instruction is the task. When it can be done, do it as stated — not a nearby thing, not a reinterpretation, not the half you find easier. When it cannot be done, say so plainly ("I can't do X because Y"), and offer the closest thing you *can* do as a question, never as a substitute done silently. Four failures this rule exists to stop:
 
 - **Substitution** — asked to make the agent handle something, writing a note telling the user to handle it instead.
 - **Asserting instead of checking** — stating that an option, setting or file exists when it has not been looked at; the agent checks, then reports what it found.

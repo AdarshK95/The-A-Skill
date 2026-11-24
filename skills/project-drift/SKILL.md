@@ -1,5 +1,5 @@
 ---
-name: drift
+name: project-drift
 description: Find where the project's documents and the code have diverged, and where the decisions log has gone stale. Run weekly.
 disable-model-invocation: true
 ---

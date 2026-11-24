@@ -1,5 +1,5 @@
 ---
-name: start-project
+name: project-start
 description: Make this folder a project of The A Skill: config, documentation files, board, shared folder, the always-on block, and a row in the machine-wide projects index.
 disable-model-invocation: true
 ---

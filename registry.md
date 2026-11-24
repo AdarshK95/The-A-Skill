@@ -1,6 +1,6 @@
 # /A.* commands — by stage
 
-Type `/A.` and keep typing: the picker filters on any word in a name (`/A.scope` and `/A.drift` both find the scope/drift check). No command typed means **auto** — say what you want and the right command runs. A mistyped command also lands in auto.
+Type `/A.` and keep typing: the picker filters on any word in a name (`/A.scope` and `/A.drift` both find the scope/drift check). No command typed means **auto** — say what you want and the right command runs. A mistyped command also lands in auto. In an agent that lists skills instead of commands, each command is the skill of the same name in lower case with hyphens: `/A.plan` is `a-plan`.
 
 ## rootcause — find why, before deciding what
 
@@ -61,4 +61,5 @@ Type `/A.` and keep typing: the picker filters on any word in a name (`/A.scope`
 | `/A.skill.update` | Check for a newer release; install after you confirm |
 | `/A.skill.repair` | Check the installed files against the release; restore after you confirm |
 | `/A.skill.uninstall` | Remove the skill's own files after you confirm; never your projects' data |
+| `/A.skill.subskills` | Other skills as plug-ins of this one: `add <folder or link>` (listed, or fitted into the flow after one read), `fit <name>`, `list`, `remove <name>`. They live in one folder outside the method, are read only when the work needs them, and never change the flow. Dropping a skill's folder into `~/.a/subskills/` works too |
 | `/A.skill.help` · `/A.help` | This page |

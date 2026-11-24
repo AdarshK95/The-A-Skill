@@ -7,7 +7,7 @@ Each folder holds one `SKILL.md`. Command wrappers in `../commands/` point at th
 | `auto/` | Default mode: locate the subject and project, classify, stay in stage, advance; maps mistyped commands |
 | `build/` | /A.build and /A.build.resume — build the approved plan; realign and simplify inside; resume an interrupted build from the tracker |
 | `close/` | /A.close — finish a feature, update ledgers and element histories |
-| `core/` | The shared spine and references/ (sizing, lenses, logging, lean, shared, communication, hierarchy, elements …) |
+| `core/` | The shared spine and references/ (sizing, lenses, logging, lean, shared, communication, hierarchy, elements, subskills …) |
 | `plan/` | /A.plan — plan something new |
 | `plan-lean_overcomplication_check/` | /A.plan.lean_overcomplication_check — is the plan lean |
 | `plan-realign/` | /A.plan.realign — continue or change what exists; reopen a closed feature |
@@ -25,8 +25,9 @@ Each folder holds one `SKILL.md`. Command wrappers in `../commands/` point at th
 | `show/` | /A.show — open the project pages live: build, start the server, open the browser |
 | `skill-help/` | /A.skill.help · /A.help — commands by stage |
 | `skill-repair/` | /A.skill.repair — restore the skill's own files after confirmation |
+| `skill-subskills/` | /A.skill.subskills — add, fit, list or remove other skills as plug-ins kept outside the method |
 | `skill-uninstall/` | /A.skill.uninstall — remove the skill's own files; never the user's data |
 | `skill-update/` | /A.skill.update — update the skill after confirmation |
 | `verify/` | /A.verify — checks, requirements, build vs plan |
 
-Counts for verifying an install: **24 skill folders**, **22 reference files** in `core/references/`, **47 markdown files** under `skills/` including this one. The installer prints the number it copied.
+Counts for verifying an install: **25 skill folders**, **23 reference files** in `core/references/`, **49 markdown files** under `skills/` including this one. The installer prints the number it copied.

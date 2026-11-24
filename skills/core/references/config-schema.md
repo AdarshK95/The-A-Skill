@@ -1,5 +1,7 @@
 # Config — `~/.a/settings.md` and `.a/project.md`
 
+**Contents:** Settings keys (`~/.a/settings.md`) · Project config · Fields · The central repository · Resolution · Example · Migration
+
 Two files. **`~/.a/settings.md`** (machine-wide, created by the installer from `templates/settings.md`) holds behaviour: verbosity, interrupts, whether chat work is offered for recording, review tier limits, date formats. **`.a/project.md`** holds everything about one project and may override any settings key for that project. Precedence: `project.md` > `settings.md` > the defaults below.
 
 ## Settings keys (`~/.a/settings.md`)
@@ -29,7 +31,7 @@ The only file that knows anything about the project. The skill never contains a 
 | `docs_root` | Folder that holds the project's living documentation | `docs/` |
 | `constitution` | Standing rules every phase gates against. Read whole in Phase 0 | `docs/constitution.md` |
 | `decisions_log` | Append-only log of decisions with reasons. Searched in Phase 0, appended at every gate | `docs/decisions.md` |
-| `implementation_log` | Project-level ledger of completed work, one entry per closed activity | `docs/implementation-log.md` |
+| `implementation_log` | Project-level ledger of completed work, one entry per closed activity and one per direct change (`sizing.md`) | `docs/implementation-log.md` |
 | `api_docs` | Where API contracts are recorded; updated at close when an API changed. May be `none` | `docs/api.md` |
 | `activity_folder` | Where per-activity files live | `docs/activity/` |
 | `activity_template` | Body template for a new activity file (the skill writes the status header above it) | `docs/activity/_template.md` |
@@ -53,7 +55,7 @@ The only file that knows anything about the project. The skill never contains a 
 | `date_format` | How dates are written inside files and in chat. Tokens: `DD` `MMM` `MM` `YY` `YYYY`, spaces and punctuation kept | `DD MMM YY` (e.g. `13 Nov 26`) |
 | `time_format` | `12h` → `hh:mm AM/PM`; `24h` → `HH:mm` | `12h` |
 | `filename_date_format` | Date format used only for the `{date}` token in file and folder names, which are not prose and may sort chronologically | `YYYY-MM-DD` |
-| `always_on_files` | Host instruction files `/A.project.start` appends the always-on block to, so every turn starts knowing this project uses the workflow | `CLAUDE.md, AGENTS.md, .github/copilot-instructions.md` |
+| `always_on_files` | The instruction files `/A.project.start` puts the always-on block at the top of, so every turn starts knowing this project uses the workflow. Name the file your host always loads (`hosts.md`) | `CLAUDE.md, AGENTS.md, .github/copilot-instructions.md` |
 | `ledger_pattern` | Optional periodic index (for example a monthly ledger). Tokens: `{yyyy}` `{mm}`. `none` disables it | `none` |
 | `close_updates` | Which project-level files `/A.close` touches, in order | `implementation_log, api_docs, ledger` |
 | `review.default_floor` | Lowest tier the project allows. `S` means the rubric decides freely | `S` |
@@ -65,7 +67,7 @@ The only file that knows anything about the project. The skill never contains a 
 | `elements_registry` | The system's parts with names, code anchors, relations and history (`elements.md`); read at Start, written at Report/Decision/Close, assembled by `/A.project.map` | `docs/map/elements.md` |
 | `map_folder` | Where `/A.project.map` writes the codebase map (one short contract per directory). `none` disables the map | `docs/map/` |
 | `drift.cadence_days` | After this many days without `/A.project.drift`, `/A.project.status` says it is overdue | `7` |
-| `rules` | Free-text project rules that are too operational for the constitution (branch naming, commit message shape, where tests live) | empty |
+| `rules` | Free-text project rules that are too operational for the constitution (branch naming, commit message shape, where tests live, where the central styling lives: `lean.md › Follow what is there`) | empty |
 
 ## The central repository
 

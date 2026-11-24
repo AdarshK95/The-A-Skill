@@ -1,5 +1,7 @@
 # Logging — where state lives and when it is written
 
+**Contents:** Project board · Activity file · The pages · Month ledger · Write points · Decisions · `/A.close` · Drift and lessons · Token discipline
+
 The project's files are the memory: they outlive this session, this model and this agent. Writes happen at the moment of the event, never deferred to the end of a conversation. Nothing is read twice that was already summarized. Dates and times inside documents use `date_format` and `time_format` from config (defaults `13 Nov 26`, `04:40 PM`); file and folder names use `filename_date_format` so they sort.
 
 **Two rules above all others.** Every document has two readers: the user, who gets plain language, and the agent, who gets full technical precision — never mixed. And the record is **append-only and timed**: nothing is deleted or rewritten to look cleaner; a correction is a new, timestamped line that points back to the line it corrects.
@@ -9,7 +11,7 @@ The project's files are the memory: they outlive this session, this model and th
 | **Project board** | Every activity (planned, in progress, finished), deferred items, to-dos, overview diagram | Every phase or step change; `/A.project.board` | Any session starting or resuming; the user asking what is going on |
 | **Activity file** | One piece of work | Continuously | The session doing the work; `/A.build.resume` |
 | **Decisions log** | Whole project, append-only | At the moment a choice is made | Start of every activity (search), `/A.review` |
-| **Implementation log, API docs, ledger** | Whole project | `/A.close` only | People, and agents mapping the system |
+| **Implementation log, API docs, ledger** | Whole project | `/A.close` only; a direct change adds its one row to the implementation log (`sizing.md › Direct changes`) | People, and agents mapping the system |
 | **Constitution** | Whole project | Never by an agent; proposed wording only | Start of every activity |
 | **Lessons log** | Whole project, append-only | When the user stops a drift; when Realign finds one | Start of every activity, with the constitution |
 | **Elements registry** | Whole project | Report names elements touched; Close appends history; Decision names elements | Start, for the parts a request touches; `/A.project.map` |

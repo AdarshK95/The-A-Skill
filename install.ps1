@@ -1,8 +1,10 @@
 # Install The A Skill. Default: once per machine (global). Then run /A.project.start in each folder you want as a project.
 #   .\install.ps1                    global: method in ~\.a, commands in ~\.claude\commands and ~\.a\commands\copilot
 #   .\install.ps1 -Project <dir>     project-level: everything inside <dir> (for a repository that must carry the method)
+#   -SkillsDir <dir>                 also write the commands as skills (<name>\SKILL.md) into <dir>: the skills folder of a
+#                                    host that discovers skills instead of command files (hosts.md says how to find it)
 # Idempotent: re-running updates the method and commands, never a project's documents or config.
-param([string]$Project = "")
+param([string]$Project = "", [string]$SkillsDir = "")
 $ErrorActionPreference = "Stop"
 # Every text read and write is UTF-8 (no byte-order mark) by name: Windows PowerShell 5.1 would otherwise read ANSI and PowerShell 7 UTF-8.
 function Read-Utf8([string]$Path) { [IO.File]::ReadAllText($Path, [Text.Encoding]::UTF8) }
@@ -58,6 +60,31 @@ Get-ChildItem "$Src\commands\copilot" -Filter "A.*.prompt.md" | ForEach-Object {
   Write-Utf8 (Join-Path $CopilotDir $_.Name) ((Read-Utf8 $_.FullName) -replace "\{\{SKILLS_ROOT\}\}", $SkillsRoot)
 }
 
+# The same commands as skills (<name>\SKILL.md) for hosts that discover skills instead of command files. Every folder
+# listed in .a\skills-dirs gets them, so a folder given once with -SkillsDir stays current on every later run.
+# Antigravity's global skills folder is added on its own when Antigravity is on this machine.
+# ponytail: the list holds absolute paths; a project-level install moved to another machine needs -SkillsDir given again there.
+$SkillsDirsFile = Join-Path $Dest ".a\skills-dirs"
+$SkillsDirs = @(); if (Test-Path $SkillsDirsFile) { $SkillsDirs = @((Read-Utf8 $SkillsDirsFile) -split "`r?`n" | Where-Object { $_ }) }
+if ($SkillsDir) { New-Item -ItemType Directory -Force -Path $SkillsDir | Out-Null; $SkillsDirs += (Resolve-Path $SkillsDir).Path }
+if ($Global -and (Test-Path (Join-Path $Dest ".gemini"))) { $SkillsDirs += (Join-Path $Dest ".gemini\config\skills") }
+$SkillsDirs = @($SkillsDirs | Select-Object -Unique)
+Write-Utf8 $SkillsDirsFile ((($SkillsDirs + "") -join "`n"))
+foreach ($dir in $SkillsDirs) {
+  New-Item -ItemType Directory -Force -Path $dir | Out-Null
+  # Only folders this installer wrote are replaced; a skill of the user's own named a-something is left alone.
+  Get-ChildItem $dir -Directory -Filter "a-*" | Where-Object { $f = Join-Path $_.FullName "SKILL.md"; (Test-Path $f) -and ((Read-Utf8 $f) -match "command of The A Skill") } | Remove-Item -Recurse -Force
+  Get-ChildItem "$Src\commands\copilot" -Filter "A.*.prompt.md" | ForEach-Object {
+    $cmd = $_.Name -replace '\.prompt\.md$', ''; $name = ($cmd -replace '[._]', '-').ToLower()
+    $parts = (Read-Utf8 $_.FullName) -split '(?m)^---[ \t]*\r?\n', 3
+    $desc = if ($parts[1] -match '(?m)^description:\s*"(.*)"\s*$') { $Matches[1] } else { $cmd }
+    $text = "---`nname: $name`ndescription: `"$desc. The A Skill command /$($cmd): use when the user types /$cmd or $name.`"`n---`n" + (($parts[2] -replace "`r`n", "`n") -replace "\{\{SKILLS_ROOT\}\}", $SkillsRoot)
+    if ($text -match "\{\{SKILLS_ROOT\}\}") { throw "$dir\$name\SKILL.md still has an unfilled {{SKILLS_ROOT}}; install incomplete." }
+    New-Item -ItemType Directory -Force -Path (Join-Path $dir $name) | Out-Null
+    Write-Utf8 (Join-Path $dir "$name\SKILL.md") $text
+  }
+}
+
 if (Get-ChildItem (Join-Path $Dest ".claude\commands"),$CopilotDir -Filter "A.*" -File | Select-String -Pattern "{{SKILLS_ROOT}}" -List) { throw "A command file still has an unfilled {{SKILLS_ROOT}}; install incomplete." }
 
 # On by default (global only): a pointer every message starts with, so a message with no /A.* command runs auto mode.
@@ -69,12 +96,23 @@ if ($Global) {
   # The pointer is printed by a shell before every message; plain ASCII survives every shell's output encoding.
   # ponytail: only the template is checked; a non-ASCII user folder name can still show garbled in the path on Windows PowerShell 5.1 (cosmetic; the instructions stay readable).
   if ($PointerTemplate -match '[^\x00-\x7F]') { throw "templates\auto-pointer.md has non-ASCII characters; the hook output would be garbled on some shells." }
-  $PointerText = $PointerTemplate -replace "\{\{SKILLS_ROOT\}\}", $SkillsRoot
+  $PointerText = ($PointerTemplate -replace "\{\{SKILLS_ROOT\}\}", $SkillsRoot) -replace "\{\{VERSION\}\}", (Read-Utf8 "$Src\VERSION").Trim()
   Write-Utf8 $Pointer $PointerText
   $CopilotInstr = Join-Path $Dest ".copilot\instructions"
   New-Item -ItemType Directory -Force -Path $CopilotInstr | Out-Null
   $CopilotFile = Join-Path $CopilotInstr "a-skill.instructions.md"
   if ($AlwaysOn) { Write-Utf8 $CopilotFile "---`napplyTo: '**'`ndescription: The A Skill is the default workflow`n---`n`n$PointerText" } else { Remove-Item -Force $CopilotFile -ErrorAction SilentlyContinue }
+  # Antigravity (only when it is on this machine): the same pointer as an always-on rule, in a plugin folder of its own
+  # so nothing of the user's is touched and uninstall removes one folder.
+  $AgyPlugin = Join-Path $Dest ".gemini\config\plugins\a-skill"; $AgyNote = ""
+  if (Test-Path (Join-Path $Dest ".gemini")) {
+    if ($AlwaysOn) {
+      New-Item -ItemType Directory -Force -Path (Join-Path $AgyPlugin "rules") | Out-Null
+      Write-Utf8 (Join-Path $AgyPlugin "plugin.json") "{`n  `"name`": `"a-skill`"`n}`n"
+      Write-Utf8 (Join-Path $AgyPlugin "rules\a-skill.md") "---`ntrigger: always_on`n---`n`n$PointerText"
+      $AgyNote = Join-Path $AgyPlugin "rules\a-skill.md"
+    } else { Remove-Item -Recurse -Force $AgyPlugin -ErrorAction SilentlyContinue; $AgyNote = "off (always_on: off)" }
+  }
   # The hook names its shell: PowerShell exists on every Windows machine, Git Bash may not. Exits 0 either way;
   # a missing pointer says so on every message instead of switching the skill off silently.
   $HookCmd = "`$p = '$Pointer'; if (Test-Path -LiteralPath `$p) { Get-Content -LiteralPath `$p -Raw } else { 'The A Skill: pointer file missing (' + `$p + '). Run /A.skill.repair.' }"
@@ -144,13 +182,19 @@ Write-Host "Installed (version $ver, commit $($commit.Substring(0, [Math]::Min(7
 Write-Host "  $Dest\.a\skills                  $nSkills files   (the method)"
 Write-Host "  $Dest\.claude\commands\A.*.md    $nClaude files   (Claude Code: /A.plan, /A.show, ...)"
 Write-Host "  $CopilotDir\A.*.prompt.md       $nCopilot files   (Copilot in VS Code)"
+foreach ($dir in $SkillsDirs) { Write-Host "  $dir\a-*\SKILL.md       $(@(Get-ChildItem $dir -Directory -Filter 'a-*').Count) folders   (the commands as skills: /A.plan is a-plan)" }
 Write-Host "  On by default (auto mode every message): Claude Code hook $HookNote"
 Write-Host "  Detected: $Detected"
 if ($Global) { Write-Host "                                   Copilot: $(if ($AlwaysOn) { "$CopilotInstr\a-skill.instructions.md" } else { 'off (always_on: off)' })" }
+if ($Global -and $AgyNote) { Write-Host "                                   Antigravity: $AgyNote" }
 if ($newKeys.Count) { Write-Host "  New settings added to $SettingsMd with their defaults: $($newKeys -join ', ')" }
 Write-Host ""
 if ($Global) {
   Write-Host "INSTALLATION COMPLETE. The A Skill $ver is installed for this machine (global)."
+  Write-Host ""
+  Write-Host "To check it is active in any agent: start a NEW chat and ask `"Is the A Skill active?`""
+  Write-Host "  The reply must start with: A Skill $ver active. Anything else means that agent is not loading it (SETUP.md, Verify)."
+  Write-Host "  Another agent (Cursor, OpenCode, Codex, ...): see $Dest\.a\skills\core\references\hosts.md, then re-run with -SkillsDir <its skills folder>."
   Write-Host ""
   Write-Host "To see the /A.* shortcuts in VS Code (Copilot), two steps remain:"
   Write-Host "  1. Settings -> chat.promptFilesLocations -> add: $CopilotDir"

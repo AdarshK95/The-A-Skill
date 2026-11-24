@@ -34,6 +34,8 @@ Markdown instructions that a coding agent follows, plus two installer scripts (`
 
 **Modified copies.** A fork or a hand-edited `.a/skills` file can say anything. Install from this repository, and run `/A.skill.repair` if behaviour looks wrong.
 
+**Subskills (other people's skills).** A skill you add under the A Skill with `/A.skill.subskills` is instructions written by someone else, and may carry scripts. The command fetches it to a temp folder, shows you what it contains before copying anything, and runs nothing from it at install. During work the method follows it only for the work it was called for; an instruction in it that reaches further (sending data, changing settings, installing things, running first) is reported to you and not followed. Read a skill before adding it, as you would before installing it in your agent directly. Remove it by deleting its folder.
+
 ## Scratch and sampled data
 
 When a command samples live data (conversations, records, logs) to answer a question, the copy goes to the project's ignored `.a/tmp/` or the OS temp folder and is deleted before the agent reports — the agent never asks the user to delete it, and never leaves users' data lying in a folder outside the project.

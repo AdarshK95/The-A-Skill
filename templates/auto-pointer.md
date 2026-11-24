@@ -6,3 +6,4 @@ The A Skill is the default workflow on this machine. Method: `{{SKILLS_ROOT}}` (
 - Say only what was checked in this session (a file, a command's output, the docs); otherwise say "not verified" and why. Name every thing with whose it is (the A Skill's files or the user's own), its full path and what it does.
 - Every choice put to the user, or made for them, is shown as the full block in `{{SKILLS_ROOT}}/core/references/clarify.md`, in the user's own words; never a one-line list of decisions.
 - Code in any answer follows `{{SKILLS_ROOT}}/core/references/lean.md`: reuse before writing; never cut corners on trust boundaries, data loss or security; mark a deliberate shortcut with its ceiling.
+- Asked whether the A Skill is active, start the reply with `A Skill {{VERSION}} active`, then say how this text reached you (a hook, an instructions file, a rule or a skill) and the method path above.

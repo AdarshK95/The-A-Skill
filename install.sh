@@ -2,16 +2,20 @@
 # Install The A Skill. Default: once per machine (global). Then run /A.project.start in each folder you want as a project.
 #   sh install.sh                 global: method in ~/.a, commands in ~/.claude/commands and ~/.a/commands/copilot
 #   sh install.sh --project DIR   project-level: everything inside DIR (for a repository that must carry the method)
+#   --skills-dir DIR              also write the commands as skills (<name>/SKILL.md) into DIR: the skills folder of a
+#                                 host that discovers skills instead of command files (hosts.md says how to find it)
 # Idempotent: re-running updates the method and commands, never a project's documents or config.
 set -e
 SRC="$(cd "$(dirname "$0")" && pwd)"
-if [ "${1:-}" = "--project" ]; then
-  DEST="$(cd "$2" && pwd)"; GLOBAL=0
-  SKILLS_ROOT=".a/skills"; COPILOT_DIR="$DEST/.github/prompts"
-else
-  DEST="$HOME"; GLOBAL=1
-  SKILLS_ROOT="$HOME/.a/skills"; COPILOT_DIR="$HOME/.a/commands/copilot"
-fi
+VER="$(tr -d '\r\n' < "$SRC/VERSION")"
+DEST="$HOME"; GLOBAL=1; EXTRA_SKILLS_DIR=""
+while [ $# -gt 0 ]; do case "$1" in
+  --project) DEST="$(cd "$2" && pwd)"; GLOBAL=0; shift;;
+  --skills-dir) mkdir -p "$2"; EXTRA_SKILLS_DIR="$(cd "$2" && pwd)"; shift;;
+  *) echo "unknown option $1"; exit 2;;
+esac; shift; done
+if [ "$GLOBAL" = 1 ]; then SKILLS_ROOT="$HOME/.a/skills"; COPILOT_DIR="$HOME/.a/commands/copilot"
+else SKILLS_ROOT=".a/skills"; COPILOT_DIR="$DEST/.github/prompts"; fi
 mkdir -p "$DEST/.a/skills" "$DEST/.a/templates" "$DEST/.claude/commands" "$COPILOT_DIR"
 echo "Installing The A Skill from $SRC into $DEST"
 
@@ -44,6 +48,40 @@ rm -f "$DEST/.claude/commands"/A.*.md "$COPILOT_DIR"/A.*.prompt.md
 for f in "$SRC"/commands/claude/A.*.md; do sed "s|{{SKILLS_ROOT}}|$SKILLS_ROOT|g" "$f" > "$DEST/.claude/commands/$(basename "$f")"; done
 for f in "$SRC"/commands/copilot/A.*.prompt.md; do sed "s|{{SKILLS_ROOT}}|$SKILLS_ROOT|g" "$f" > "$COPILOT_DIR/$(basename "$f")"; done
 
+
+# The same commands as skills (<name>/SKILL.md) for hosts that discover skills instead of command files. Every folder
+# listed in .a/skills-dirs gets them, so a folder given once with --skills-dir stays current on every later run.
+# Antigravity's global skills folder is added on its own when Antigravity is on this machine.
+# ponytail: the list holds absolute paths; a project-level install moved to another machine needs --skills-dir given again there.
+SKILLS_DIRS="$DEST/.a/skills-dirs"; touch "$SKILLS_DIRS"
+add_skills_dir() { grep -qxF "$1" "$SKILLS_DIRS" || echo "$1" >> "$SKILLS_DIRS"; }
+[ -z "$EXTRA_SKILLS_DIR" ] || add_skills_dir "$EXTRA_SKILLS_DIR"
+[ "$GLOBAL" = 0 ] || [ ! -d "$HOME/.gemini" ] || add_skills_dir "$HOME/.gemini/config/skills"
+SKILL_NAMES="$(ls "$SRC/commands/copilot" | sed -n 's/^\(A\..*\)\.prompt\.md$/\1/p' | tr 'A-Z' 'a-z' | sed 's/[._]/-/g')"   # A.build.review -> a-build-review
+NAMES_LINE=" $(echo $SKILL_NAMES) "
+while IFS= read -r dir; do
+  [ -n "$dir" ] || continue
+  mkdir -p "$dir"
+  # A folder this installer wrote for a command that no longer exists is removed; the rest are overwritten below.
+  # A skill of the user's own named a-something is never touched.
+  grep -l "command of The A Skill" "$dir"/a-*/SKILL.md 2>/dev/null | while IFS= read -r f; do
+    d="${f%/SKILL.md}"; case "$NAMES_LINE" in *" ${d##*/} "*) ;; *) rm -rf "$d";; esac
+  done
+  ( cd "$dir" && mkdir -p $SKILL_NAMES )
+  # One pass over the command files: the description from each front matter, the body after it, the method path filled in.
+  awk -v dir="$dir" -v root="$SKILLS_ROOT" '
+    { sub(/\r$/, "") }
+    FNR == 1 { if (out) close(out); n = 0; cmd = FILENAME; sub(/.*\//, "", cmd); sub(/\.prompt\.md$/, "", cmd)
+               name = tolower(cmd); gsub(/[._]/, "-", name); out = dir "/" name "/SKILL.md" }
+    n == 1 && /^description:/ { d = $0; sub(/^description: *"/, "", d); sub(/"[ \t]*$/, "", d)
+               printf "---\nname: %s\ndescription: \"%s. The A Skill command /%s: use when the user types /%s or %s.\"\n---\n", name, d, cmd, cmd, name > out }
+    n >= 2 { gsub(/[{][{]SKILLS_ROOT[}][}]/, root); print > out }
+    /^---[ \t]*$/ { n++ }' "$SRC"/commands/copilot/A.*.prompt.md
+  for name in $SKILL_NAMES; do
+    f="$dir/$name/SKILL.md"; if [ ! -s "$f" ] || grep -q "{{SKILLS_ROOT}}" "$f"; then echo "ERROR: $f is missing or has an unfilled {{SKILLS_ROOT}}; install incomplete."; exit 1; fi
+  done
+done < "$SKILLS_DIRS"
+
 if grep -rl "{{SKILLS_ROOT}}" "$DEST/.claude/commands" "$COPILOT_DIR" >/dev/null 2>&1; then echo "ERROR: a command file still has an unfilled {{SKILLS_ROOT}}; install incomplete."; exit 1; fi
 
 # On by default (global only): a pointer every message starts with, so a message with no /A.* command runs auto mode.
@@ -53,10 +91,20 @@ if [ "$GLOBAL" = 1 ]; then
   POINTER="$DEST/.a/auto-pointer.md"
   # The pointer is printed by a shell before every message; plain ASCII survives every shell's output encoding.
   if LC_ALL=C grep -q '[^[:print:][:space:]]' "$SRC/templates/auto-pointer.md"; then echo "ERROR: templates/auto-pointer.md has non-ASCII characters; the hook output would be garbled on some shells."; exit 1; fi
-  sed "s|{{SKILLS_ROOT}}|$SKILLS_ROOT|g" "$SRC/templates/auto-pointer.md" > "$POINTER"
+  sed "s|{{SKILLS_ROOT}}|$SKILLS_ROOT|g; s|{{VERSION}}|$VER|g" "$SRC/templates/auto-pointer.md" > "$POINTER"
   mkdir -p "$DEST/.copilot/instructions"
   if [ "$ALWAYS_ON" = 1 ]; then { printf -- "---\napplyTo: '**'\ndescription: The A Skill is the default workflow\n---\n\n"; cat "$POINTER"; } > "$DEST/.copilot/instructions/a-skill.instructions.md"
   else rm -f "$DEST/.copilot/instructions/a-skill.instructions.md"; fi
+  # Antigravity (only when it is on this machine): the same pointer as an always-on rule, in a plugin folder of its own
+  # so nothing of the user's is touched and uninstall removes one folder.
+  AGY_PLUGIN="$DEST/.gemini/config/plugins/a-skill"; AGY_NOTE=""
+  if [ -d "$DEST/.gemini" ]; then
+    if [ "$ALWAYS_ON" = 1 ]; then
+      mkdir -p "$AGY_PLUGIN/rules"; printf '{\n  "name": "a-skill"\n}\n' > "$AGY_PLUGIN/plugin.json"
+      { printf -- "---\ntrigger: always_on\n---\n\n"; cat "$POINTER"; } > "$AGY_PLUGIN/rules/a-skill.md"
+      AGY_NOTE="$AGY_PLUGIN/rules/a-skill.md"
+    else rm -rf "$AGY_PLUGIN"; AGY_NOTE="off (always_on: off)"; fi
+  fi
   PY=""; for c in python3 python; do "$c" -c "" 2>/dev/null && PY="$c" && break; done   # skips stubs that exist but do not run
   # The hook names its shell (bash: this installer runs in it) and exits 0 either way; a missing pointer says so on every message.
   HOOK_CMD="cat \"$POINTER\" 2>/dev/null || echo \"The A Skill: pointer file missing ($POINTER). Run /A.skill.repair.\""
@@ -75,13 +123,19 @@ echo "Installed (version $(cat "$DEST/.a/VERSION"), commit $(echo "$COMMIT" | cu
 echo "  $DEST/.a/skills                  $n_skills files   (the method)"
 echo "  $DEST/.claude/commands/A.*.md    $n_claude files   (Claude Code: /A.plan, /A.show, ...)"
 echo "  $COPILOT_DIR/A.*.prompt.md       $n_copilot files   (Copilot in VS Code)"
+while IFS= read -r dir; do [ -z "$dir" ] || echo "  $dir/a-*/SKILL.md       $(ls -d "$dir"/a-*/ 2>/dev/null | wc -l | tr -d ' ') folders   (the commands as skills: /A.plan is a-plan)"; done < "$SKILLS_DIRS"
 echo "  On by default (auto mode every message): Claude Code hook $HOOK_NOTE"
 echo "  Detected: $DETECTED"
 [ "$GLOBAL" = 1 ] && echo "                                   Copilot: $([ "$ALWAYS_ON" = 1 ] && echo "$DEST/.copilot/instructions/a-skill.instructions.md" || echo "off (always_on: off)")"
+[ -z "${AGY_NOTE:-}" ] || echo "                                   Antigravity: $AGY_NOTE"
 [ -n "$NEW_KEYS" ] && echo "  New settings added to $SETTINGS_MD with their defaults: $NEW_KEYS"
 echo
 if [ "$GLOBAL" = 1 ]; then
   echo "INSTALLATION COMPLETE. The A Skill $(cat "$DEST/.a/VERSION") is installed for this machine (global)."
+  echo
+  echo "To check it is active in any agent: start a NEW chat and ask \"Is the A Skill active?\""
+  echo "  The reply must start with: A Skill $VER active. Anything else means that agent is not loading it (SETUP.md, Verify)."
+  echo "  Another agent (Cursor, OpenCode, Codex, ...): see $DEST/.a/skills/core/references/hosts.md, then re-run with --skills-dir <its skills folder>."
   echo
   echo "To see the /A.* shortcuts in VS Code (Copilot), two steps remain:"
   echo "  1. Settings -> chat.promptFilesLocations -> add: $COPILOT_DIR"

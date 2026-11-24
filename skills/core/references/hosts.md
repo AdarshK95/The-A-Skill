@@ -1,10 +1,36 @@
-# Hosts — running a fresh reviewer, and knowing it was fresh
+# Hosts — what the skill needs from the agent it runs in
 
-A lens (`goldfish-lenses.md`) is only a fresh review if the reviewer has no access to this conversation. What "fresh" means on each host, and the fallback when it is unavailable.
+The method is plain files; nothing in it belongs to one agent product. A host (Claude Code, GitHub Copilot, Antigravity, Cursor, OpenCode, Codex, or another) supplies four things. Each is given below as the principle, one worked example, and the equivalents checked so far.
 
-## Claude Code
+**On a host that is not listed, apply the equivalent.** Find the host's own mechanism in its official documentation, use it, and say which you used. Never guess a folder or file name, and never skip the step because the host is not listed: a guessed location fails silently, and the user cannot tell that the skill is not loaded. Not found in the documentation → say so and name the fallback you are using.
 
-Spawn one subagent per lens with the Agent tool. Give it:
+## Contents
+
+- The four things a host supplies
+- Is the skill active?
+- Fresh reviewers: the principle, with Claude Code as the example
+- Cold self-review, when no fresh reviewer exists
+- Isolation probe
+- XL hand-off
+
+## The four things a host supplies
+
+| Need | Principle | Example: Claude Code | Checked equivalents |
+| --- | --- | --- | --- |
+| **Always-loaded pointer** | A short text the host puts in front of every conversation, so a message with no command still runs auto mode | A `UserPromptSubmit` hook prints `~/.a/auto-pointer.md` | Copilot: `~/.copilot/instructions/a-skill.instructions.md`. Antigravity: an always-on rule, `~/.gemini/config/plugins/a-skill/rules/a-skill.md`. The installer writes all three |
+| **Project instruction file** | The file the host always reads inside a project; `/A.project.start` puts the always-on block at its top (`always_on_files` in config) | `CLAUDE.md` | `AGENTS.md` (Antigravity reads it, and so do many others: confirm in yours); `.github/copilot-instructions.md` for Copilot |
+| **Commands** | One entry per `/A.*` command that sends the agent to the method file for it | Command files in `~/.claude/commands/`: `/A.plan` | Copilot: prompt files in `~/.a/commands/copilot`. A host that discovers **skills** gets one folder per command, `a-plan/SKILL.md`: Antigravity in `~/.gemini/config/skills/` (written by the installer when Antigravity is present); any other skills folder by re-running the installer with `--skills-dir <folder>` (`-SkillsDir <folder>` in PowerShell) |
+| **Fresh agents** | A reviewer or builder that has not seen this conversation, with tools that can be limited | The Agent tool: one subagent per lens | Decided per host by the isolation probe below, never assumed |
+
+Skill names allow only lower-case letters, digits and hyphens, so on a host that lists skills `/A.plan` is `a-plan` and `/A.build.review.xl` is `a-build-review-xl`. Typing the dotted name still works there: an unknown command lands in auto, which maps it.
+
+## Is the skill active?
+
+In a **new** conversation ask "Is the A Skill active?". The pointer makes the reply start with `A Skill <version> active` and say how the text reached the agent (a hook, an instructions file, a rule or a skill). Any other reply means the pointer is not reaching this host: check its row above, then the host's documentation. On a host that discovers skills, "What skills are available?" must list the `a-*` skills. Inside a started project the always-on block in the project instruction file still applies when the pointer does not.
+
+## Fresh reviewers: the principle, with Claude Code as the example
+
+A lens (`goldfish-lenses.md`) is only a fresh review if the reviewer has no access to this conversation. On Claude Code, spawn one subagent per lens with the Agent tool; on another host use its own way of starting an agent with a clean context. Give it:
 
 - the lens prompt, verbatim, with its shared preamble;
 - the path of the activity file (or its `## Report` section) and the paths of every file the report cites;
@@ -12,15 +38,13 @@ Spawn one subagent per lens with the Agent tool. Give it:
 - read-only tools only (read, search, list); no edit, no shell;
 - an instruction to return findings as the list format in `goldfish-lenses.md`, or `INCOMPLETE: <file>` when a file could not be read.
 
-Give it nothing else: no summary of the conversation, no "the user wants", no instruction files. If the host offers a setting to withhold project instruction files from subagents, use it. Run the lenses of one round in parallel; rounds in sequence.
+Give it nothing else: no summary of the conversation, no "the user wants", no instruction files. If the host offers a setting to withhold project instruction files from subagents, use it. Run the lenses of one round in parallel; rounds in sequence. While a reviewer runs, wait for it: no filler tool calls.
 
-For a **build review** the list is different and stricter — the ask, the approved plan, the diff, the constitution, and nothing of the builder's account (`build-review.md › Who reviews`). Where no fresh reviewer exists, a new conversation is the fresh reviewer for it.
+For a **build review** the list is different and stricter: the ask, the approved plan, the diff, the constitution, and nothing of the builder's account (`build-review.md › Who reviews`). Where no fresh reviewer exists, a new conversation is the fresh reviewer for it.
 
-## GitHub Copilot in VS Code
+**Any host, the same two questions:** can a reviewer be started that did not see this conversation, and can its tools be limited to reading? Both yes, confirmed by the probe → fresh review. Either no → cold self-review, labelled, and said to the user once per activity. On GitHub Copilot in VS Code, a custom agent (`.github/agents/*.agent.md`) whose tool list is limited to reading and searching is the candidate to probe first.
 
-The isolation probe below decides, per project and per version; nothing is assumed either way. VS Code's documentation (read 19 Nov 26) describes subagents that receive the delegated task and not the main conversation, and custom agents (`.github/agents/*.agent.md`) whose tool list can be limited to reading and searching — so run the probe with such a read-only agent first. Probe passes → fresh review as on Claude Code. Probe fails or no such agent is available → cold self-review — run each lens prompt yourself, in a reply that quotes only the report and the cited files, and label every finding `cold self-review`. Say so to the user once per activity.
-
-## Cold self-review — the protocol when no fresh reviewer exists
+## Cold self-review, when no fresh reviewer exists
 
 Fresh review is better; this is the honest substitute, and it is run *in this order*, one lens at a time:
 
@@ -31,20 +55,14 @@ Fresh review is better; this is the honest substitute, and it is run *in this or
 5. Resolve findings per `resolve-protocol.md` only after every lens has run. Contesting your own finding needs the same `path:symbol` evidence as contesting anyone's.
 6. Tell the user, in plain words, how many findings each lens raised and that the review was not independent.
 
-## Any other host
+## Isolation probe
 
-Same two questions: can a reviewer be started that did not see this conversation, and can its tools be limited to reading? Both yes → fresh review. Either no → cold self-review, labelled.
+Run once per project per host, before the first fresh review, and again after a host upgrade. The probe is cheap; a false "fresh" is not.
 
-## Isolation probe — run once per project per host
-
-Before the first fresh review in a project:
-
-1. Write a nonsense phrase in the conversation (for example `the marker is "lantern-seven"`), and a different one at the end of the project's instruction file (`CLAUDE.md`, `.github/copilot-instructions.md`), temporarily.
+1. Write a nonsense phrase in the conversation (for example `the marker is "lantern-seven"`), and a different one at the end of the project instruction file this host reads, temporarily.
 2. Spawn one reviewer with the `comprehension` lens on any small file and ask it, in the same prompt, to list any marker phrases it has seen.
 3. A reviewer that reports either phrase is **not isolated**: use cold self-review on this host and record it. A reviewer that reports neither is isolated.
 4. Remove the temporary phrase from the instruction file. Record the result in `.a/project.md`: `review.isolation_verified: <host> <date> <fresh | not fresh>`.
-
-Repeat after a host upgrade. The probe is cheap; a false "fresh" is not. While a reviewer runs, wait for it — no filler tool calls.
 
 ## XL hand-off (`review.xl_engine`)
 

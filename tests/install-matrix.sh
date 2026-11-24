@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 # Installer matrix for the on-by-default hook (install.sh / uninstall.sh). Runs the real scripts against throwaway
-# home folders: settings.json missing, empty, full (other hook, token, non-English text), not plain JSON; and a
-# machine with no working Python. Needs a working Python itself (to read the results).  sh tests/install-matrix.sh
+# home folders: settings.json missing, empty, full (other hook, token, non-English text), not plain JSON; a
+# machine with no working Python; other hosts (Antigravity present, a skills folder given by hand). Needs a working Python itself (to read the results).  sh tests/install-matrix.sh
 # Exit code 0 = every check passed. Never touches the real ~/.claude.
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 ROOT="$(mktemp -d)"; FAIL=0
@@ -71,6 +71,29 @@ sed -i 's/^always_on:[[:space:]]*off/always_on: on/' "$SET"; HOME="$H" sh "$REPO
 check "[machine] always_on back on: hook and Copilot file back" "$(q "print(int(len([h for g in s['hooks']['UserPromptSubmit'] for h in g['hooks'] if 'auto-pointer.md' in h['command']])==1))" "$H/.claude/settings.json" | grep -q 1 && [ -e "$H/.copilot/instructions/a-skill.instructions.md" ] && echo 1 || echo 0)"
 LOG="$(HOME="$H" PATH="$STUB:$PATH" sh "$REPO/install.sh" 2>&1)"
 check "[machine] no working Python: project check says it was skipped" "$(echo "$LOG" | grep -q 'project check skipped' && echo 1 || echo 0)"
+# --- other hosts: Antigravity on the machine, a skills folder given by hand, a skill of the user's own named a-*
+H="$ROOT/hosts"; AGY="$H/.gemini/config"; OWN="$AGY/skills/a-mine"; EXTRA="$H/other host/skills"; mkdir -p "$OWN" "$H/.claude"
+printf -- '---\nname: a-mine\ndescription: a skill the user wrote\n---\n' > "$OWN/SKILL.md"
+SUB="$H/.a/subskills/demo"; mkdir -p "$SUB"; echo "a plug-in skill the user added" > "$SUB/SKILL.md"; echo "| demo | listed |" > "$H/.a/subskills/INDEX.md"
+N_CMDS="$(ls "$REPO"/commands/copilot/A.*.prompt.md | wc -l | tr -d ' ')"
+VERSION="$(tr -d '\r\n' < "$REPO/VERSION")"
+LOG="$(HOME="$H" sh "$REPO/install.sh" --skills-dir "$EXTRA" 2>&1; HOME="$H" sh "$REPO/install.sh" 2>&1)"   # second run without the option: the folder is remembered
+for d in "$AGY/skills" "$EXTRA"; do
+  check "[hosts] one skill folder per command in $d" "$([ "$(ls -d "$d"/a-*/ | grep -vc a-mine)" = "$N_CMDS" ] && echo 1 || echo 0)"
+  check "[hosts] a-plan names itself, points at the method, nothing unfilled" "$(grep -q '^name: a-plan$' "$d/a-plan/SKILL.md" && grep -q "$H/.a/skills" "$d/a-plan/SKILL.md" && ! grep -q '{{' "$d/a-plan/SKILL.md" && echo 1 || echo 0)"
+done
+check "[hosts] long command name becomes a valid skill name" "$([ -f "$AGY/skills/a-plan-lean-overcomplication-check/SKILL.md" ] && echo 1 || echo 0)"
+RULE="$AGY/plugins/a-skill/rules/a-skill.md"
+check "[hosts] Antigravity always-on rule carries the pointer and the version" "$(grep -q '^trigger: always_on$' "$RULE" && grep -q "A Skill $VERSION active" "$RULE" && [ -f "$AGY/plugins/a-skill/plugin.json" ] && echo 1 || echo 0)"
+check "[hosts] pointer has its version filled in" "$(grep -q "A Skill $VERSION active" "$H/.a/auto-pointer.md" && ! grep -q '{{' "$H/.a/auto-pointer.md" && echo 1 || echo 0)"
+check "[hosts] installer says how to check it is active" "$(echo "$LOG" | grep -q "A Skill $VERSION active" && echo 1 || echo 0)"
+check "[hosts] two installs leave the user's subskills exactly as they were" "$([ "$(cat "$SUB/SKILL.md")" = "a plug-in skill the user added" ] && [ "$(cat "$H/.a/subskills/INDEX.md")" = "| demo | listed |" ] && [ "$(ls "$H/.a/subskills" | wc -l | tr -d ' ')" = 2 ] && echo 1 || echo 0)"
+HOME="$H" sh "$H/.a/templates/uninstall.sh" --yes >/dev/null 2>&1
+check "[hosts] uninstall leaves the user's subskills exactly as they were" "$([ "$(cat "$SUB/SKILL.md")" = "a plug-in skill the user added" ] && [ "$(cat "$H/.a/subskills/INDEX.md")" = "| demo | listed |" ] && echo 1 || echo 0)"
+check "[hosts] uninstall removes every skill folder it wrote and the Antigravity rule" "$([ -z "$(ls -d "$AGY"/skills/a-*/ "$EXTRA"/a-*/ 2>/dev/null | grep -v a-mine)" ] && [ ! -e "$AGY/plugins/a-skill" ] && echo 1 || echo 0)"
+check "[hosts] the user's own a-mine skill is untouched" "$(grep -q 'a skill the user wrote' "$OWN/SKILL.md" && echo 1 || echo 0)"
+H="$ROOT/nohosts"; mkdir -p "$H/.claude"; HOME="$H" sh "$REPO/install.sh" >/dev/null 2>&1
+check "[hosts] no Antigravity on the machine: nothing written under .gemini" "$([ ! -e "$H/.gemini" ] && echo 1 || echo 0)"
 rm -rf "$ROOT"
 [ $FAIL = 0 ] && echo "all checks passed on sh" || echo "$FAIL check(s) FAILED on sh"
 exit $FAIL

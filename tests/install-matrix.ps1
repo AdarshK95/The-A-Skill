@@ -1,5 +1,6 @@
 # Installer matrix for the on-by-default hook. Runs the real install.ps1 / uninstall.ps1 against throwaway
-# home folders and checks every case a machine can be in. Run it with BOTH Windows PowerShell and PowerShell 7:
+# home folders and checks every case a machine can be in, other hosts included (Antigravity present, a skills
+# folder given by hand). Run it with BOTH Windows PowerShell and PowerShell 7:
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tests\install-matrix.ps1
 #   pwsh -NoProfile -File tests\install-matrix.ps1
 # Exit code 0 = every check passed. Never touches the real ~\.claude.
@@ -98,6 +99,39 @@ try {
   Write-Utf8 $SetMd ((Read-Utf8 $SetMd) -replace "(?m)^always_on\s*:\s*off", "always_on: on")
   $env:USERPROFILE = $H; & "$Repo\install.ps1" *>&1 | Out-Null; $env:USERPROFILE = $OldProfile
   Check "[machine] always_on back on: hook and Copilot file back" ((@(Get-OurHooks ((Read-Utf8 $sj) | ConvertFrom-Json)).Count -eq 1) -and (Test-Path (Join-Path $H ".copilot\instructions\a-skill.instructions.md")))
+  # --- other hosts: Antigravity on the machine, a skills folder given by hand, a skill of the user's own named a-*
+  $H = Join-Path $Root "hosts"; $Agy = Join-Path $H ".gemini\config"; $Own = Join-Path $Agy "skills\a-mine"; $Extra = Join-Path $H "other host\skills"
+  New-Item -ItemType Directory -Force $Own, (Join-Path $H ".claude") | Out-Null
+  Write-Utf8 (Join-Path $Own "SKILL.md") "---`nname: a-mine`ndescription: a skill the user wrote`n---`n"
+  $Sub = Join-Path $H ".a\subskills"; New-Item -ItemType Directory -Force (Join-Path $Sub "demo") | Out-Null
+  Write-Utf8 (Join-Path $Sub "demo\SKILL.md") "a plug-in skill the user added"; Write-Utf8 (Join-Path $Sub "INDEX.md") "| demo | listed |"
+  $subSame = { ((Read-Utf8 (Join-Path $Sub "demo\SKILL.md")) -eq "a plug-in skill the user added") -and ((Read-Utf8 (Join-Path $Sub "INDEX.md")) -eq "| demo | listed |") -and (@(Get-ChildItem $Sub).Count -eq 2) }
+  $nCmds = @(Get-ChildItem "$Repo\commands\copilot" -Filter "A.*.prompt.md").Count
+  $version = [regex]::Escape((Read-Utf8 "$Repo\VERSION").Trim())
+  $env:USERPROFILE = $H
+  $log = (& "$Repo\install.ps1" -SkillsDir $Extra *>&1 | Out-String -Width 4096) + (& "$Repo\install.ps1" *>&1 | Out-String -Width 4096)   # second run without the option: the folder is remembered
+  $env:USERPROFILE = $OldProfile
+  $method = [regex]::Escape(((Join-Path $H ".a\skills") -replace "\\", "/"))
+  foreach ($d in (Join-Path $Agy "skills"), $Extra) {
+    Check "[hosts] one skill folder per command in $d" (@(Get-ChildItem $d -Directory -Filter "a-*" | Where-Object { $_.Name -ne "a-mine" }).Count -eq $nCmds)
+    $plan = Read-Utf8 (Join-Path $d "a-plan\SKILL.md")
+    Check "[hosts] a-plan names itself, points at the method, nothing unfilled" (($plan -match "(?m)^name: a-plan$") -and ($plan -match $method) -and -not ($plan -match "\{\{") -and -not ($plan -match "`r"))
+  }
+  Check "[hosts] long command name becomes a valid skill name" (Test-Path (Join-Path $Agy "skills\a-plan-lean-overcomplication-check\SKILL.md"))
+  $rule = Join-Path $Agy "plugins\a-skill\rules\a-skill.md"
+  Check "[hosts] Antigravity always-on rule carries the pointer and the version" ((Test-Path $rule) -and ((Read-Utf8 $rule) -match "(?m)^trigger: always_on$") -and ((Read-Utf8 $rule) -match "A Skill $version active") -and (Test-Path (Join-Path $Agy "plugins\a-skill\plugin.json")))
+  $ptr = Read-Utf8 (Join-Path $H ".a\auto-pointer.md")
+  Check "[hosts] pointer has its version filled in" (($ptr -match "A Skill $version active") -and -not ($ptr -match "\{\{"))
+  Check "[hosts] installer says how to check it is active" ($log -match "A Skill $version active")
+  Check "[hosts] two installs leave the user's subskills exactly as they were" (& $subSame)
+  $env:USERPROFILE = $H; & "$H\.a\templates\uninstall.ps1" -Yes *>&1 | Out-Null; $env:USERPROFILE = $OldProfile
+  Check "[hosts] uninstall leaves the user's subskills exactly as they were" (& $subSame)
+  $left =@((Join-Path $Agy "skills"), $Extra | ForEach-Object { Get-ChildItem $_ -Directory -Filter "a-*" } | Where-Object { $_.Name -ne "a-mine" })
+  Check "[hosts] uninstall removes every skill folder it wrote and the Antigravity rule" (($left.Count -eq 0) -and -not (Test-Path (Join-Path $Agy "plugins\a-skill")))
+  Check "[hosts] the user's own a-mine skill is untouched" ((Read-Utf8 (Join-Path $Own "SKILL.md")) -match "a skill the user wrote")
+  $H = Join-Path $Root "nohosts"; New-Item -ItemType Directory -Force (Join-Path $H ".claude") | Out-Null
+  $env:USERPROFILE = $H; & "$Repo\install.ps1" *>&1 | Out-Null; $env:USERPROFILE = $OldProfile
+  Check "[hosts] no Antigravity on the machine: nothing written under .gemini" (-not (Test-Path (Join-Path $H ".gemini")))
 } finally { $env:USERPROFILE = $OldProfile; Remove-Item -Recurse -Force $Root -ErrorAction SilentlyContinue }
 Write-Host $(if ($Fail) { "$Fail check(s) FAILED on PowerShell $Ver" } else { "all checks passed on PowerShell $Ver" })
 exit $Fail

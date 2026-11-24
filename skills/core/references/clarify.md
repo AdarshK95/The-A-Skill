@@ -1,5 +1,7 @@
 # Clarify — what becomes a question, how it is shown, and the requirements checklist
 
+**Contents:** Where to look for open points · The filter · Rounds · More than five · The block · The record · Requirements checklist (L and XL)
+
 The one place that says what is asked, what is decided for the user, and the shape both take. Every stage that puts a choice in front of the user uses it: Clarify, the gate, a fork mid-build, a review escalation, a build finding. "Decision shape" anywhere in the skill means the block below.
 
 ## Where to look for open points

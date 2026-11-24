@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # /A.skill.uninstall — remove the skill, keep the work
 
-**Guard, before anything else.** This command removes only what the installer put on the machine. Everything created *while using* the skill — every project's `.a/project.md`, `.a/shared/`, documentation, board, activity files, decisions, lessons, the always-on blocks in instruction files, and `~/.a/projects.md` — is the user's work. It is not yours to delete, and this command never does. Deleting any of it is a violation, even if the user seems to ask for it in passing; a user who wants their documentation gone deletes it themselves, knowingly.
+**Guard, before anything else.** This command removes only what the installer put on the machine. Everything created *while using* the skill — every project's `.a/project.md`, `.a/shared/`, documentation, board, activity files, decisions, lessons, the always-on blocks in instruction files, `~/.a/projects.md`, and the plug-in skills in `~/.a/subskills/` — is the user's work. It is not yours to delete, and this command never does. Deleting any of it is a violation, even if the user seems to ask for it in passing; a user who wants their documentation gone deletes it themselves, knowingly. (Plug-in skills are removed with `/A.skill.subskills remove all`, or by deleting that one folder.)
 
 The removal is done by the installer's own uninstall script, which can only remove a fixed list of paths. Do not substitute your own `rm` or `Remove-Item` commands.
 
@@ -21,7 +21,7 @@ The removal is done by the installer's own uninstall script, which can only remo
 ## Step 2 — only after "yes"
 
 1. Run the same script with `-Yes` / `--yes`.
-2. Offer one optional extra, as a separate question: remove the `A-skill: begin … end` block from this project's instruction files (`CLAUDE.md`, `AGENTS.md`, `.github/copilot-instructions.md`) so agents stop being pointed at files that no longer exist. Only the text between the markers; only after a second yes; only in the current project unless the user names others.
+2. Offer one optional extra, as a separate question: remove the `A-skill: begin … end` block from this project's instruction files (those in `always_on_files`; by default `CLAUDE.md`, `AGENTS.md`, `.github/copilot-instructions.md`) so agents stop being pointed at files that no longer exist. Only the text between the markers; only after a second yes; only in the current project unless the user names others.
 3. Report what was removed (the script's list), what was deliberately kept, and that a new chat is needed for the commands to disappear.
 
 "No" → "Nothing removed." and stop.

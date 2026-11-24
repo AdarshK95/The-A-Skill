@@ -24,7 +24,7 @@ Look around it, every time, however small the step:
 
 1. **Callers and consumers.** Search the whole repository (tests, scripts, other packages, frontends) for every use of the function, type, route, table or config key you will change. The plan's list is a starting point, not the truth. A caller the plan did not name is a build finding before any edit.
 2. **Contract.** What does it accept and return, what does it store, who reads what it writes, what does it log? If the change alters any of that, every consumer in step 1 is checked against the new shape.
-3. **Siblings.** Code that does the same job elsewhere (the reuse search again, scoped to this step): if a sibling exists, the fix goes where both route through, or the plan was wrong.
+3. **Siblings.** Code that does the same job elsewhere (the reuse search again, scoped to this step): if a sibling exists, the fix goes where both route through, or the plan was wrong. Siblings also show the convention: the new code is written and styled as they are, from the same central source (`lean.md › Follow what is there`).
 4. **Tests and fixtures** that mention the symbol by name — monkeypatches, mocks, snapshots. They are consumers too.
 5. **Config and environment.** Flags, settings, feature switches, environment differences (dev vs prod containers, TTLs, permissions) the symbol depends on.
 
@@ -35,7 +35,7 @@ Look around it, every time, however small the step:
 ## After editing
 
 6. **Wire it end to end.** Follow the path from where the request enters to where the result leaves, through the change. Does the new piece connect to the old pieces — is it called, does its output reach what needs it, is the dead old path removed?
-7. **Run the nearest check**, and when the step touched a contract, the consumers' checks too. No check exists → leave the smallest one that fails if this breaks.
+7. **Run the nearest check**, and when the step touched a contract, the consumers' checks too. No check exists → leave the smallest one that fails if this breaks. A failing check is worked until it passes: find why, fix, run it again. It is never weakened, skipped or special-cased to pass. Stop and ask only when the fix would leave the approved steps, when a fix undoes an earlier fix, or when the cause cannot be seen from the code; the last is `/A.rootcause`, not another attempt.
 8. **Reground** (`lean.md › Reground`): scope — does what now exists serve the original request, or a neighbour of it; did this step add anything the plan did not name? Lean — is this the least structure that is still robust? Premise — has what I learned building this changed why we are doing it? Silent when yes; one line and the full check when not.
 9. **Quality.** Is this the robust version or a quick fix? If a quick fix crept in, say so in the build finding with its ceiling, don't bury it.
 

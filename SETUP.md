@@ -17,6 +17,9 @@ For a person, or for an agent asked to "install this repo into my project". Step
 | `~/.a/commands/copilot/A.*.prompt.md` | One file per command | Copilot in VS Code, after adding that folder to `chat.promptFilesLocations` |
 | `~/.a/auto-pointer.md` + one `UserPromptSubmit` hook in `~/.claude/settings.json` | A short pointer printed in front of every message | **On by default**: a message with no `/A.*` command runs auto mode. The installer backs up `settings.json` to `settings.json.bak-a-skill` and touches no other key |
 | `~/.copilot/instructions/a-skill.instructions.md` | The same pointer for Copilot (`applyTo: '**'`) | On by default where Copilot loads user instructions — confirm with the probe under *Verify* |
+| `~/.gemini/config/skills/a-*/SKILL.md` and `~/.gemini/config/plugins/a-skill/` | For Antigravity: each command as a skill (`/A.plan` is `a-plan`), and the pointer as an always-on rule | Written only when Antigravity is on the machine (`~/.gemini` exists). Antigravity looks for skills there or in a project's `.agents/` folder, and nowhere else |
+| `~/.a/skills-dirs` | The skills folders of other agents that the installer keeps current, one path per line | A folder is added with `--skills-dir <folder>` (`-SkillsDir <folder>`); see *Any other agent* below |
+| `~/.a/subskills/` | Other skills you add under the A Skill as plug-ins, one folder each, and their index | Yours: never written by the installer, never changed by an update, kept by uninstall. Managed with `/A.skill.subskills`; delete the folder to remove them all |
 | **Inside each project:** `.a/project.md`, the docs it names, the board, `.a/shared/`, the always-on block in `CLAUDE.md` / `AGENTS.md` / `.github/copilot-instructions.md` | That project's memory | Created by `/A.project.start`, never by the installer |
 
 Project-level install (`install.sh --project DIR` / `install.ps1 -Project DIR`) puts the method and commands inside one repository instead, for teams that want it to travel with the code. Not both for the same folder.
@@ -71,7 +74,15 @@ Re-running updates the method and the commands. It never touches any project's `
 
 ### C — by hand
 
-Copy `skills/` → `~/.a/skills/`, `templates/` → `~/.a/templates/`, `registry.md` and `VERSION` → `~/.a/`, `templates/projects.md` → `~/.a/projects.md`, `commands/claude/*` → `~/.claude/commands/`, `commands/copilot/*` → `~/.a/commands/copilot/`. In every copied command file replace `{{SKILLS_ROOT}}` with the full path of `~/.a/skills`.
+Copy `skills/` → `~/.a/skills/`, `templates/` → `~/.a/templates/`, `registry.md` and `VERSION` → `~/.a/`, `templates/projects.md` → `~/.a/projects.md`, `commands/claude/*` → `~/.claude/commands/`, `commands/copilot/*` → `~/.a/commands/copilot/`. In every copied command file replace `{{SKILLS_ROOT}}` with the full path of `~/.a/skills`. The pointer and the skills for other agents are written by the installer only; by hand, follow *Any other agent* below.
+
+### Any other agent (Cursor, OpenCode, Codex, …)
+
+The method is plain files; an agent needs two things to use it: the commands where it looks for them, and the pointer where it always reads. The principle, with one example each (full table: `skills/core/references/hosts.md`):
+
+1. **Commands.** Find in the agent's official documentation where it discovers personal skills or commands, then run the installer again with that folder: `sh install.sh --skills-dir <folder>` (`.\install.ps1 -SkillsDir <folder>`). It writes one folder per command (`a-plan/SKILL.md`, …) there and keeps it current on every later update. Example: Antigravity's folder is `~/.gemini/config/skills`, which the installer adds by itself.
+2. **Pointer.** Put the text of `~/.a/auto-pointer.md` where the agent always reads: its user-level rules or instructions file. Example: for Claude Code the installer registers a hook that prints it. Inside a project, `/A.project.start` writes the always-on block into the files named in `always_on_files`; add the agent's own project instruction file to that list if it does not read `AGENTS.md`.
+3. **Check** with *Verify* below. An agent asked to do this looks the locations up; it never guesses a folder and never skips the step.
 
 ### D — Claude Code plugin (optional)
 
@@ -92,16 +103,18 @@ Plugin commands are namespaced by Claude Code: `/a:A.plan` instead of `/A.plan`.
 
 ## Verify
 
+- **In any agent:** start a new chat and ask *"Is the A Skill active?"*. The reply must start with `A Skill <version> active` and say how the pointer reached the agent. Any other reply means that agent is not loading the pointer.
 - `/A.help` prints the command table in any folder.
 - In a started project: `.a/project.md` exists and its paths point where you expect; the board file exists with your areas; `CLAUDE.md` / `.github/copilot-instructions.md` contain the block between `A-skill: begin` and `A-skill: end`.
 - `/A.project.list` lists the project.
 - **On by default, Claude Code:** in a new chat, type a plain request with no command (for example "add a CSV export"). The reply's first line says how auto classified it ("Treating this as a plan"). `/hooks` lists the `UserPromptSubmit` hook printing `auto-pointer.md`.
 - **On by default, Copilot:** run *Chat: Open Customizations* and confirm `a-skill.instructions.md` is listed under Instructions; then the same plain-request test. Not listed → your Copilot version does not read `~/.copilot/instructions/`; the per-project always-on block still applies.
+- **Antigravity:** ask *"What skills are available?"*; the list must include `a-plan`, `a-build` and the other `a-*` skills. Then the *Is the A Skill active?* check. Skills listed but no `active` reply → the always-on rule is not loading: use the project block (`AGENTS.md`, written by `/A.project.start`) and report it as an issue with your Antigravity version. No `a-*` skills → check that `~/.gemini/config/skills/a-plan/SKILL.md` exists; if `~/.gemini` did not exist when you installed, re-run the installer.
 - **Hook by hand** (the installer says `NOT added` when `settings.json` has comments or is not plain JSON, or no working Python is found on macOS/Linux): merge one entry into `hooks.UserPromptSubmit` of `~/.claude/settings.json`. macOS/Linux: `{"hooks": [{"type": "command", "shell": "bash", "command": "cat \"<home>/.a/auto-pointer.md\" 2>/dev/null || echo \"The A Skill: pointer file missing. Run /A.skill.repair.\""}]}`. Windows: the same with `"shell": "powershell"` and `"command": "$p = '<home>/.a/auto-pointer.md'; if (Test-Path -LiteralPath $p) { Get-Content -LiteralPath $p -Raw } else { 'The A Skill: pointer file missing. Run /A.skill.repair.' }"`.
 
 ## Command names on your host
 
-Both hosts derive the command from the file name, so `A.plan.md` → `/A.plan`. If `/A.*` commands do not appear in Copilot after the global install, check the `chat.promptFilesLocations` setting from step 1 and Reload Window. If your host lowercases command names, type `/a.plan`; the files still resolve. If a host rejects the dot, rename the wrapper files to `A-plan.md` (and the prompt files likewise); nothing else references the wrapper names.
+Claude Code and Copilot derive the command from the file name, so `A.plan.md` → `/A.plan`. An agent that lists skills shows them under the skill's name, which may hold only lower-case letters, digits and hyphens: `/A.plan` is `a-plan`, `/A.build.review.xl` is `a-build-review-xl`. If `/A.*` commands do not appear in Copilot after the global install, check the `chat.promptFilesLocations` setting from step 1 and Reload Window. If your host lowercases command names, type `/a.plan`; the files still resolve. If a host rejects the dot, rename the wrapper files to `A-plan.md` (and the prompt files likewise); nothing else references the wrapper names.
 
 ## Install test protocol
 
@@ -129,7 +142,7 @@ A command fails to load, or a file under `.a/` or the command folders was change
 
 ## Uninstall
 
-Run `/A.skill.uninstall`, or the script directly: `powershell -ExecutionPolicy Bypass -File ~/.a/templates/uninstall.ps1 -Yes` (`sh ~/.a/templates/uninstall.sh --yes`; add `-Project <dir>` / `--project <dir>` for a project-level install). Without `-Yes` it only lists what it would remove. It removes exactly what the installer created: the method, templates, registry, version, source note, the `/A.*` command files, the pointer and its Copilot instructions file, and the one hook entry in `~/.claude/settings.json` (other hooks and settings stay; a backup is written first). It never touches any project's `.a/project.md`, `.a/shared/`, documentation, board, activity files, decisions, lessons, or `~/.a/projects.md` — that is your work. If you also want the `A-skill` block out of a project's instruction files, `/A.skill.uninstall` offers that as a separate question.
+Run `/A.skill.uninstall`, or the script directly: `powershell -ExecutionPolicy Bypass -File ~/.a/templates/uninstall.ps1 -Yes` (`sh ~/.a/templates/uninstall.sh --yes`; add `-Project <dir>` / `--project <dir>` for a project-level install). Without `-Yes` it only lists what it would remove. It removes exactly what the installer created: the method, templates, registry, version, source note, the `/A.*` command files, the pointer and its Copilot instructions file, the `a-*` skill folders it wrote in every folder listed in `~/.a/skills-dirs` (a skill of your own named `a-something` is left alone), the Antigravity rule folder, and the one hook entry in `~/.claude/settings.json` (other hooks and settings stay; a backup is written first). It never touches any project's `.a/project.md`, `.a/shared/`, documentation, board, activity files, decisions, lessons, or `~/.a/projects.md` — that is your work. If you also want the `A-skill` block out of a project's instruction files, `/A.skill.uninstall` offers that as a separate question.
 
 ## Git and the documentation
 

@@ -1,5 +1,7 @@
 # Flow — each command knows what comes before it and what comes after
 
+**Contents:** One job each · Whose finding is it · The four paths, step by step · What ends the loop · The map · When something needed is missing · At the end
+
 Every command knows three things: what it **needs** to exist, what it **produces**, and what the **natural next step** is. That knowledge is used in two places: at the start, when something it needs is missing; and at the end, when the user should be told what comes next — with a default, so one word moves the work on.
 
 ## One job each
@@ -40,7 +42,9 @@ Ours and exposed are finished, verified and shipped first. A pre-existing proble
 
 ## The four paths, step by step
 
-Every path ends the same way — **the ending**:
+A direct change (`sizing.md › Direct changes`) is the first path at its smallest: the request is the approval, and its ending is its check and one line of record.
+
+Every other path ends the same way — **the ending**:
 
 1. **Approve.** The user says go. Nothing is built before that.
 2. **`/A.build`** builds the approved steps only. Anything else it notices is written down with its origin, not fixed. It ends with the scope check and the lean check, each saying its result.
@@ -69,21 +73,7 @@ Every path ends the same way — **the ending**:
 
 ## The map
 
-| Command | Needs | Produces | Natural next |
-| --- | --- | --- | --- |
-| `/A.rootcause` (`.m` `.l` `.xl`) | a reported wrong behaviour, or a finding or group a review marked *diagnose*; a project | a root-cause report: CONFIRMED / LIKELY with its condition, or not-found with coverage | `/A.plan` from the report (fix at the origin) |
-| `/A.plan` · `/A.plan.realign` | a request (chat or argument), or a root-cause report; a project | a report at Gate, with its scope and lean lines | Review (M+) → Approve → Implement |
-| Clarify (inside `/A.plan`) | an ask with open questions | answers / choices made for the user | the report |
-| `/A.review` (stage; `.m` `.l` `.xl` choose the effort) | something to review: a report or a plan (a build goes to `/A.build.review`) | findings resolved; a revised report | Approve, or back to the report if material |
-| `/A.review` with pasted comments | the comments and the change they refer to | verdicts per comment; FIX steps | Approve the FIX steps → Implement |
-| `/A.build` | an **approved** plan with steps | built steps, changes, build findings, the scope and lean lines for the build | Build review (M+) → Validate |
-| `/A.plan.scope_check_drift_check`, `/A.plan.lean_overcomplication_check` | a plan or a build | their result in one line, and findings for the user | the stage that was active; they also run on their own before every plan is shown and after every build |
-| `/A.build.review` (`.s` `.m` `.l` `.xl` choose the depth) | something built, and the user's words for it (`## Instructions`, `## Clarifications`, or the request in the chat) | a verdict — Sound / Sound once fixed / Shallow / Off target — with evidence per obligation; findings each with origin and exit; what was not examined; the decisions taken without the user | Sound → Validate; otherwise by exit: a fix item, a decision, a root cause, the board |
-| `/A.verify` | something built, with its scope and lean lines; at L and XL, a build review on it | verification evidence | Close |
-| `/A.close` | a verified feature | ledgers updated, the later list shown, board row to Finished | nothing; or `/A.plan` for the next thing |
-| `/A.build.resume` | a feature with a pointer | continuation at the pointer | whatever stage the pointer is in |
-| `/A.project.status` · `.board` · `.map` · `.list` | the project files | an answer | the single most useful action, from the files |
-| `/A.project.map` · `/A.project.drift` | a project | a codebase map / a drift report | features for the drifts the user picks |
+Each command's own file opens with its **Place in the flow** line: what it needs, what it produces, what comes next. That line is the one statement of it; the sections above say how the commands hand over to each other, and the two below say what to do when a need is missing and how every command ends. Two cases have no file of their own: `/A.review` with pasted comments needs the comments and the change they refer to, produces a verdict per comment and FIX steps, and goes on to Approve; `/A.build.resume` needs a feature with a pointer and continues there, in whatever stage the pointer is in.
 
 ## When something needed is missing
 

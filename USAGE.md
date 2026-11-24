@@ -18,6 +18,8 @@ Read → Evaluate → Clarify → Report → Review → Approve → Implement �
 
 Nothing after **Approve** happens without you. Every stage is a command if you want to call it yourself; auto advances for you and announces each move in one line.
 
+**Small, exact requests are just done.** "Make the Save button blue", "rename this label": when the request names the change and its result, nothing else in the code uses what changes, and nothing is left to choose, the agent says what it read in one line, makes the change in the project's existing style, checks it, and records it as one row in the implementation log. Your request is the approval. If it finds the change is not that simple (the colour comes from a shared setting, say), it tells you and goes through the workflow above.
+
 ## Day to day
 
 **Something new**
@@ -116,6 +118,16 @@ By default the agent is quiet: it speaks when you have to decide something, at a
 | Constitution | — | Never by the agent. It proposes wording; you add it |
 
 Everything is plain markdown in your repository. Any agent, any model, any session reads the same record.
+
+## Other skills as plug-ins (subskills)
+
+You may also want a UI design skill, a database skill or a testing skill. Installed side by side in your agent, each one adds its description to every prompt, several try to take the first move, and each brings its own plan files, approvals and logs; ten of them overlap and compete. Added **under** the A Skill instead, a skill costs one line in an index until the work needs it, and then helps inside the normal flow: the same stages, the same approvals, the same records.
+
+- **Drop-in (no analysis, nothing extra to read):** put the skill's folder into `~/.a/subskills/` (or a project's `.a/subskills/` for that project only). From the next piece of work it is on the list, and the agent picks it the way it picks a tool: when the work needs something the method does not cover and the description fits.
+- **Fitted (the agent reads it once):** `/A.skill.subskills add <folder or link>`, then choose *fit*. The agent reads the whole skill once and writes down which stages it helps in, what triggers it, and which of its instructions are set aside because the A Skill already rules on them (its own approvals, its own plan files, commits). Worth it for skills that are workflows themselves.
+- **See them:** `/A.skill.subskills list`. **Remove one:** `/A.skill.subskills remove <name>`, or delete its folder. **Remove all:** delete the `subskills` folder.
+
+Nothing else ever needs cleaning. The A Skill's own files never mention a subskill, so updating or uninstalling the A Skill is unaffected, and the A Skill works exactly the same with none. If the same skill is also installed in your agent directly, the command points that out and offers to remove that copy, because there it would still load in every prompt.
 
 ## Tuning
 

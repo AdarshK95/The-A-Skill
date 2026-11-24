@@ -1,5 +1,5 @@
 ---
-name: status
+name: project-status
 description: Where are we, what is pending, what is next — answered from the project files, never from memory.
 disable-model-invocation: true
 ---

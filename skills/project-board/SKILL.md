@@ -1,5 +1,5 @@
 ---
-name: board
+name: project-board
 description: Show the project board, or add to it in plain language.
 disable-model-invocation: true
 ---

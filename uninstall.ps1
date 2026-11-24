@@ -7,7 +7,15 @@ param([string]$Project = "", [switch]$Yes)
 $ErrorActionPreference = "Stop"
 if ($Project) { $Dest = (Resolve-Path $Project).Path; $Global = $false } else { $Dest = $env:USERPROFILE; $Global = $true }
 $targets = @((Join-Path $Dest ".a\skills"), (Join-Path $Dest ".a\templates"), (Join-Path $Dest ".a\registry.md"), (Join-Path $Dest ".a\VERSION"), (Join-Path $Dest ".a\SOURCE"))
-if ($Global) { $targets += (Join-Path $Dest ".a\commands"), (Join-Path $Dest ".a\auto-pointer.md"), (Join-Path $Dest ".copilot\instructions\a-skill.instructions.md") }
+if ($Global) { $targets += (Join-Path $Dest ".a\commands"), (Join-Path $Dest ".a\auto-pointer.md"), (Join-Path $Dest ".copilot\instructions\a-skill.instructions.md"), (Join-Path $Dest ".gemini\config\plugins\a-skill") }
+# The commands written as skills into other hosts' folders (listed in .a\skills-dirs): only folders the installer wrote.
+$SkillsDirsFile = Join-Path $Dest ".a\skills-dirs"
+if (Test-Path $SkillsDirsFile) {
+  foreach ($dir in @([IO.File]::ReadAllText($SkillsDirsFile, [Text.Encoding]::UTF8) -split "`r?`n" | Where-Object { $_ -and (Test-Path $_) })) {
+    Get-ChildItem $dir -Directory -Filter "a-*" | ForEach-Object { $f = Join-Path $_.FullName "SKILL.md"; if ((Test-Path $f) -and ([IO.File]::ReadAllText($f, [Text.Encoding]::UTF8) -match "command of The A Skill")) { $targets += $_.FullName } }
+  }
+  $targets += $SkillsDirsFile
+}
 $Settings = Join-Path $Dest ".claude\settings.json"
 # UTF-8 by name: Windows PowerShell 5.1 would read ANSI and damage non-English characters on write-back.
 $hasHook = $Global -and (Test-Path $Settings) -and ([IO.File]::ReadAllText($Settings, [Text.Encoding]::UTF8) -match "auto-pointer\.md")
@@ -19,7 +27,7 @@ $existing = @(); foreach ($t in $targets) { if (Test-Path $t) { $existing += $t 
 foreach ($g in $globs) { Get-ChildItem $g -ErrorAction SilentlyContinue | ForEach-Object { $existing += $_.FullName } }
 $existing | ForEach-Object { Write-Host "  $_" }
 if ($hasHook) { Write-Host "  the A Skill hook in $Settings (only that entry; backup first)" }
-Write-Host "Kept (yours): every project's .a\project.md, .a\shared\, documentation, board, activity files, instruction-file blocks; ~\.a\projects.md"
+Write-Host "Kept (yours): every project's .a\project.md, .a\shared\, documentation, board, activity files, instruction-file blocks; ~\.a\projects.md; ~\.a\subskills (your plug-in skills)"
 if (-not $Yes) { Write-Host "Nothing removed (dry run). Re-run with -Yes to remove the paths above."; exit 0 }
 foreach ($p in $existing) { Remove-Item -Recurse -Force $p }
 if ($hasHook) {   # remove only hooks whose command mentions auto-pointer.md; never print the file (it can hold tokens)

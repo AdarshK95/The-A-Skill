@@ -18,6 +18,29 @@ Start at **S**. Each signal that applies moves the tier up one step; stop at **X
 
 Limits come from settings (`~/.a/settings.md`, overridable per project): `review.default_floor` is the lowest tier; `review.max_tier` is the highest the rubric may choose on its own; `review.auto_tier: off` disables the rubric and uses the floor unless the user sets a tier. The user may set the tier directly at the gate in either direction, or run `/A.review.m` / `.l` / `.xl` to review at a chosen effort; record `Tier: M (user override, rubric said XL)`. The report always says the tier and the signals, in one phrase in chat ("touches shared code and two contracts, so I'll have it reviewed in depth first"), so the user can change it before anything runs.
 
+## Direct changes — the same flow at its smallest
+
+The stages scale with the work, and at the smallest size they fit in one turn. This is not a second path: it is Start, Read, the build and its check, each in its shortest form, for work whose plan is already in the user's words. "Make the Save button blue", "rename this label", "raise the page size to 50": a report and a gate would only say the request back.
+
+A change is **direct** when all of these hold, **checked in the code, not read from the phrasing**:
+
+1. **The ask names the change and its result.** Nothing is left to choose: no open point survives the filter (`clarify.md`), neither a question nor a choice that had a real alternative.
+2. **No signal above applies**, nothing in `lean.md › When not to be lean` is touched, and the project asks for no second approver (`approval.second_reviewer`).
+3. **It stays local:** one element, a few small steps, inside `code_scope`; every user of what changes was found by the look-around (`build-check.md › Before editing a symbol`) and is unaffected.
+4. **It is not a wrong behaviour with an unknown cause.** That is `/A.rootcause`, however small the likely fix looks.
+
+Then, in one turn:
+
+- **Start** as written (project, shared folder, `code_scope`, constitution), except that nothing is created: no folder, no activity file, no board block.
+- **Say the reading in one line before the edit:** "Direct change: the Save button's colour, in `ui/Button.css`; nothing else uses that rule." The user's exact request is the approval; there is no separate "go".
+- **Build it as any step is built** (`build-check.md`): only the lines the ask names, written the way the project already writes them (`lean.md › Follow what is there`).
+- **Check it:** the nearest check; for anything a person sees, a look at it, or "not looked at" with what the user should check.
+- **Say the two checks' results**, one line each, as after any build (`Scope check: clean · Lean check: clean`).
+- **Record it in one line:** a row in the implementation log (`#` empty, tier `direct`, the user's words as the summary, the file changed). A change that belongs to a feature in progress is an item of that feature instead (`core/SKILL.md › Items`). With no project there is nowhere to record it; say so.
+- End with the Done / Not done / Your next step block.
+
+**The moment one condition stops holding** (a user of the symbol turns up elsewhere, a choice appears, a second element is involved, the check fails for a reason that is not plain) the work is no longer direct: say so in one line and carry on in the full flow from Evaluate, keeping what was read. It never goes the other way: work that was planned is not finished as a direct change.
+
 ## What each tier runs
 
 | Tier | Review | Who |

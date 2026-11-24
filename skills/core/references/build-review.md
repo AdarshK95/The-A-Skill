@@ -1,5 +1,7 @@
 # Build review — the method
 
+**Contents:** 1. Four sources, kept apart · 2. Obligations · 3. Three lanes and two lenses, in parallel, each blind to the others · 4. Coverage check · 5. Reconcile · 6. Confirm · 7. Sort · 8. Verdict and report · Gate · Without a plan · Resolution and rounds · Depth · Who reviews
+
 A plan review (`goldfish-lenses.md`) asks, before anything is built, whether the design is right. This asks, after the build, whether what now exists is **what the user asked for, built all the way down** — or something that only looks like it from where the user stands. Its output is a verdict with evidence for every obligation, and findings that each say whose they are and where they go next (§7). Never a fix, and never a plan.
 
 It is a different review, not the same lenses pointed at code. A plan fails by describing the wrong thing. A build fails in ways a plan cannot: a behaviour present at the surface and absent beneath it; a rule enforced where the user looks and not where the thing lives; a decision the builder took alone on an ambiguous point; a check that passes without proving anything.
