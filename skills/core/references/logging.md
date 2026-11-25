@@ -79,7 +79,7 @@ Time is the ordering: the time the event happened, not the time it was written. 
 
 ## The pages — what the user opens
 
-`<method>/templates/pages/page_build.py` (the A Skill's page script, run from the install with `--root <project>` and never copied into the project; `<method>` as in `../SKILL.md`; standard-library Python, no network, no model tokens) draws `<pages_folder>/index.html` and one page per feature from these files. The markdown stays the source and stays what agents read; the pages are only a view of it.
+`<method>/templates/pages/page_build.py` (the A Skill's page script, run from the install with `--root <project>` and never copied into the project; `<method>` is the parent of the skills folder, `~/.a` on a global install, never the skills folder itself; standard-library Python, no network, no model tokens) draws `<pages_folder>/index.html` and one page per feature from these files. The markdown stays the source and stays what agents read; the pages are only a view of it.
 
 - **The home page** (`index.html`) is the one the user keeps open while the agent works, and it answers four questions without anyone being asked: *what do I need to do* — **Your next steps**, everything waiting on the user across all features, each open question by its text; *what just happened* — **Recent activity**, the dated lines of every feature's trails, newest first, problems and choices made alone marked as such; *what is in progress* — **Ongoing**, most recently worked on first, each with now, running and next; *where is the rest* — **Project documents** (board, decisions, deferred decisions, lessons, standing rules, the map), and finished features folded below. It reloads itself every 15 seconds unless the user switches *live* off.
 - **Feature page:** the user summary on top with the step trail; each instruction with whether it is honoured; each question as a card, open ones first, with a line to copy into the chat so the answer names its question; one tab per file of the feature; agent sections folded.
@@ -114,7 +114,7 @@ Recording and writing are different things. Every event is **recorded** when it 
 - **before asking the user** anything, and **before any long-running action** (a reviewer run, a build, a migration);
 - **before the turn ends**, always: a session can end at any moment and a resuming session reads the file, not your memory.
 
-At every write point the user summary is brought up to date first, and after the write `python <method>/templates/pages/page_build.py --root <project>` rebuilds the pages. Whatever it prints as `WARN` — a question with no context, a summary with no next step — is fixed before the turn ends.
+At every write point the user summary is brought up to date first, and after the write `python <method>/templates/pages/page_build.py --root <project>` (`<method>` is the parent of the skills folder, `~/.a` on a global install, never the skills folder itself) rebuilds the pages. Whatever it prints as `WARN` — a question with no context, a summary with no next step — is fixed before the turn ends.
 
 Between write points, hold the recorded events and write them together. The event log keeps the original timestamps, so a batch written at 05:40 still reads `E12 · 05:14 PM`, `E13 · 05:19 PM`, … in order. What is never deferred: decisions, blocking findings, the header's `Pointer` / `Next` when a turn is about to end.
 

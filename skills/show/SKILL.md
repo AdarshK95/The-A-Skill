@@ -10,7 +10,7 @@ disable-model-invocation: true
 
 Also what "show me the dashboard", "open the pages", "where is the html", "start the page server" mean.
 
-The page script is the A Skill's own, run from the install — `<method>/templates/pages/page_build.py` (`<method>` as in `../core/SKILL.md`) — with `--root <project>`. It is never copied into the project (`../core/references/logging.md › The pages`).
+The page script is the A Skill's own, run from the install — `<method>/templates/pages/page_build.py` (`<method>` is the parent of the skills folder, `~/.a` on a global install, never the skills folder itself) — with `--root <project>`. It is never copied into the project (`../core/references/logging.md › The pages`).
 
 ## Steps
 

@@ -129,7 +129,7 @@ n_skills=$(find "$DEST/.a/skills" -type f -name '*.md' | wc -l | tr -d ' ')
 n_claude=$(ls "$DEST/.claude/commands"/A.*.md 2>/dev/null | wc -l | tr -d ' ')
 n_copilot=$(ls "$COPILOT_DIR"/A.*.prompt.md 2>/dev/null | wc -l | tr -d ' ')
 echo "Installed (version $(cat "$DEST/.a/VERSION"), commit $(echo "$COMMIT" | cut -c1-7)):"
-echo "  $DEST/.a/skills                  $n_skills files   (the method)"
+echo "  $DEST/.a/skills                  $n_skills files   (the skills; the method folder is $DEST/.a)"
 echo "  $DEST/.claude/commands/A.*.md    $n_claude files   (Claude Code: /A.plan, /A.show, ...)"
 echo "  $COPILOT_DIR/A.*.prompt.md       $n_copilot files   (Copilot in VS Code)"
 while IFS= read -r dir; do [ -z "$dir" ] || echo "  $dir/a-*/SKILL.md       $(ls -d "$dir"/a-*/ 2>/dev/null | wc -l | tr -d ' ') folders   (the commands as skills: /A.plan is a-plan)"; done < "$SKILLS_DIRS"

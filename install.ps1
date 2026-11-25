@@ -251,7 +251,7 @@ $nClaude  = (Get-ChildItem (Join-Path $Dest ".claude\commands") -Filter "A.*.md"
 $nCopilot = (Get-ChildItem $CopilotDir -Filter "A.*.prompt.md" -File).Count
 $ver = (Get-Content (Join-Path $Dest ".a\VERSION")).Trim()
 Write-Host "Installed (version $ver, commit $($commit.Substring(0, [Math]::Min(7, $commit.Length)))):"
-Write-Host "  $Dest\.a\skills                  $nSkills files   (the method)"
+Write-Host "  $Dest\.a\skills                  $nSkills files   (the skills; the method folder is $Dest\.a)"
 Write-Host "  $Dest\.claude\commands\A.*.md    $nClaude files   (Claude Code: /A.plan, /A.show, ...)"
 Write-Host "  $CopilotDir\A.*.prompt.md       $nCopilot files   (Copilot in VS Code)"
 foreach ($dir in $SkillsDirs) { Write-Host "  $dir\a-*\SKILL.md       $(@(Get-ChildItem $dir -Directory -Filter 'a-*').Count) folders   (the commands as skills: /A.plan is a-plan)" }
