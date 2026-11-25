@@ -20,7 +20,9 @@ Work is organized in a hierarchy and a workflow:
 
 Behaviour settings — verbosity, interrupts, review tier limits, date formats — come from `~/.a/settings.md`, overridden per project by `.a/project.md`, defaults in `references/config-schema.md`. Read once at Start.
 
-References (relative to this folder, `references/`), each read whole when a stage names it: `flow.md`, `communication.md`, `clarify.md`, `lean.md`, `tracing.md`, `sizing.md`, `hierarchy.md`, `elements.md`, `report-schema.md`, `self-check.md`, `goldfish-lenses.md`, `resolve-protocol.md`, `build-check.md`, `build-review.md`, `rootcause.md`, `logging.md`, `artifacts.md`, `shared.md`, `projects.md`, `config-schema.md`, `hosts.md`, `ide-permissions.md`, `subskills.md`.
+**`<method>`** is the folder that holds the A Skill's `skills/` and `templates/`: `~/.a` on a global install, `<project>/.a` on a project install. Every skill file means this folder by `<method>`; its `skills/` folder is `<method>/skills`.
+
+References (relative to this folder, `references/`), each read whole when a stage names it: `flow.md`, `communication.md`, `clarify.md`, `lean.md`, `tracing.md`, `sizing.md`, `hierarchy.md`, `elements.md`, `report-schema.md`, `self-check.md`, `goldfish-lenses.md`, `resolve-protocol.md`, `build-check.md`, `build-review.md`, `rootcause.md`, `logging.md`, `artifacts.md`, `shared.md`, `handoff-tasks.md`, `projects.md`, `config-schema.md`, `hosts.md`, `ide-permissions.md`, `subskills.md`.
 
 ## Standing rules — apply in every stage
 
@@ -159,7 +161,7 @@ A different kind of work needed inside the current feature — a quick bug that 
 
 ## Pointer and Next
 
-The header's `Pointer`, `Last done` and `Next` are the exact place work stopped and are authoritative: a resuming session continues there and nowhere else. **Before any turn ends with work pending, rewrite `Next` as one concrete action naming the file and the change** — never "continue implementing". The board row mirrors the pointer. `/A.build.resume` (`../build/SKILL.md`) reads these first.
+The header's `Pointer`, `Last done` and `Next` are the exact place work stopped and are authoritative: a resuming session continues there and nowhere else. **Before any turn ends with work pending, rewrite `Next` as one concrete action naming the file and the change** — never "continue implementing". The board row mirrors the pointer. Work left for a fresh chat is a **handoff task** (`references/handoff-tasks.md`): numbered, taken under a claim, a sub-task (`1.1`) under its parent and finished before the next (`2`). `/A.build.resume` (`../build/SKILL.md`) reads these first.
 
 ## Status header
 

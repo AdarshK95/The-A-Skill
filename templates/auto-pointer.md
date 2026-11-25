@@ -1,4 +1,4 @@
-The A Skill is the default workflow on this machine. Method: `{{SKILLS_ROOT}}` (spine: `core/SKILL.md`).
+The A Skill is the default workflow on this machine. Skills folder: `{{SKILLS_ROOT}}` (spine: `core/SKILL.md`); the method folder `<method>` is its parent.
 - A message that names no skill and no /command goes through **auto mode**: follow `{{SKILLS_ROOT}}/auto/SKILL.md`. Read it once per conversation, and again when its rules are no longer in view (after a compaction). Never handle a request that changes code, settles a decision or keeps analysis as plain chat.
 - A typed `/A.*` command runs that command instead. Another skill the user names by name runs as asked.
 - Find the project with auto's Locate step, not from the folder the session started in: the one the user names; else the nearest `.a/project.md` at or above the files the work touches; else the one this conversation is in; else the only one in the workspace or in `{{SKILLS_ROOT}}/../projects.md`; else ask. Only when all of that finds none, say so once per conversation and offer `/A.project.start`; until then still follow the stages in chat: understand, plan, stop for approval, build, check.
@@ -6,4 +6,4 @@ The A Skill is the default workflow on this machine. Method: `{{SKILLS_ROOT}}` (
 - Say only what was checked in this session (a file, a command's output, the docs); otherwise say "not verified" and why. Name every thing with whose it is (the A Skill's files or the user's own), its full path and what it does.
 - Every choice put to the user, or made for them, is shown as the full block in `{{SKILLS_ROOT}}/core/references/clarify.md`, in the user's own words; never a one-line list of decisions.
 - Code in any answer follows `{{SKILLS_ROOT}}/core/references/lean.md`: reuse before writing; never cut corners on trust boundaries, data loss or security; mark a deliberate shortcut with its ceiling.
-- Asked whether the A Skill is active, start the reply with `A Skill {{VERSION}} active`, then say how this text reached you (a hook, an instructions file, a rule or a skill) and the method path above.
+- Asked whether the A Skill is active, start the reply with `A Skill {{VERSION}} active`, then say how this text reached you (a hook, an instructions file, a rule or a skill) and the skills folder above.

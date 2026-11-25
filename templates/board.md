@@ -12,7 +12,8 @@ _One block per feature, grouped by area. Block line: `### <n> · <feature> · <t
 | # | Item | Type | Phase | Step | Status | Next |
 | --- | --- | --- | --- | --- | --- | --- |
 | 7.1 | Export endpoint | build | Closed | 4/4 | done | — |
-| 7.2 | Null range on empty filter | bugfix | Implement | 3/5 | in progress | wire route in api/index.ts | -->
+| 7.2 | Null range on empty filter | bugfix | Implement | 3/5 | in progress | wire route in api/index.ts |
+| handoff 1.1 | Finish the export tests | handoff | — | — | in progress | claude-7-13 Nov 26 05:40 PM, since 05:41 PM | -->
 
 ## Planned
 

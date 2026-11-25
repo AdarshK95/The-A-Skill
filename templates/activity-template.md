@@ -70,6 +70,13 @@ _Current report (see `report-schema.md`). A revised report is appended below the
 
 _`### 7.n · <title> (<type>)` with Phase · Pointer · Last done · Next · Result, then its steps._
 
+## Handoff tasks
+
+_Work left for a fresh chat (`handoff-tasks.md`). Not-done rows are mirrored on the board._
+
+| # | Task | Status | Picked by | Since | Starter prompt |
+| --- | --- | --- | --- | --- | --- |
+
 ## Findings
 _One line: rounds run, last round clean or not, counts by severity; the findings themselves are in `<nn>-<slug>.detail.md`._
 

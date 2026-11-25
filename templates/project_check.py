@@ -8,7 +8,7 @@ Prints one line per project that needs repair, nothing for a healthy one. Checks
 - the folder still holds .a/project.md;
 - every top-level config key in templates/project.md is in the project's .a/project.md;
 - an always-on block exists in one of the project's always_on_files, sits at the top of that file, and matches
-  the current templates/always-on.md (the method path may differ);
+  the current templates/always-on.md (the skills path may differ), and the skills path it names holds core/SKILL.md;
 - no old copies of the A Skill's helper scripts in <project>/.a/scripts/ (they now run from the install).
 install.ps1 carries the same checks in PowerShell (Windows may have no Python); keep the two in step.
 """
@@ -25,7 +25,8 @@ def squash(text: str) -> str:
 
 def block_pattern(method: Path) -> "re.Pattern":
     tpl = squash((method / "templates" / "always-on.md").read_text(encoding="utf-8"))
-    return re.compile(re.escape(tpl).replace(re.escape("{{skills_root}}"), ".+?"))
+    first, *rest = re.escape(tpl).split(re.escape("{{skills_root}}"))
+    return re.compile(first + "(.+?)" + ".+?".join(rest))  # group 1: the skills path
 
 
 def check(path: Path, method: Path) -> list:
@@ -50,8 +51,14 @@ def check(path: Path, method: Path) -> list:
         if not body.startswith("<!-- A-skill: begin"):
             found.append(f"always-on block not at the top of {f.name}")
         span = re.search(r"(?s)<!-- A-skill: begin.*?A-skill: end -->", text)
-        if span and not pattern.fullmatch(squash(span.group(0))):
+        hit = pattern.fullmatch(squash(span.group(0))) if span else None
+        if span and not hit:
             found.append(f"always-on block in {f.name} is from an older version")
+        if hit:
+            skills = Path(hit.group(1)).expanduser()
+            skills = skills if skills.is_absolute() else path / skills
+            if not (skills / "core" / "SKILL.md").is_file():
+                found.append(f"always-on block in {f.name} points at {hit.group(1)}, which has no core/SKILL.md")
     old = [n for n in ("page_build.py", "map_build.py") if (path / ".a" / "scripts" / n).is_file()]
     if old:
         found.append("old copies of the A Skill's helper scripts in .a/scripts/ (" + ", ".join(old) + "; they now run from the install)")

@@ -13,6 +13,7 @@ function Check([string]$Name, [bool]$Ok) { if ($Ok) { Write-Host "ok   $Name" } 
 function Read-Utf8([string]$Path) { [IO.File]::ReadAllText($Path, [Text.Encoding]::UTF8) }
 function Write-Utf8([string]$Path, [string]$Text) { [IO.File]::WriteAllText($Path, $Text, (New-Object Text.UTF8Encoding $false)) }
 function Get-OurHooks($s) { @(@($s.hooks.UserPromptSubmit) | ForEach-Object { @($_.hooks) } | Where-Object { $_ -and "$($_.command)" -like "*auto-pointer.md*" }) }
+function Get-ClearHooks($s) { @(@($s.hooks.SessionStart) | Where-Object { $_ -and $_.matcher -eq "clear" } | ForEach-Object { @($_.hooks) } | Where-Object { $_ -and "$($_.command)" -like "*clear-pointer.md*" }) }
 function Invoke-Hook($h) {   # run the hook the way Claude Code does: the named shell, the command as written
   # "powershell" may mean Windows PowerShell or PowerShell 7 depending on the host, so every one present must pass.
   $exes = if ($h.shell -eq "powershell") { @("powershell", "pwsh") | Where-Object { Get-Command $_ -ErrorAction SilentlyContinue } } else { @("bash") }
@@ -25,7 +26,7 @@ $Unicode = "caf$([char]0xE9) $([char]0x65E5)$([char]0x672C) $([char]0x2014)"   #
 $Cases = [ordered]@{
   "missing settings.json" = $null
   "empty settings.json"   = ""
-  "settings with other hook, token, non-English text" = "{`"env`":{`"FAKE_TOKEN`":`"keep-me`",`"NOTE`":`"$Unicode`"},`"hooks`":{`"UserPromptSubmit`":[{`"hooks`":[{`"type`":`"command`",`"command`":`"echo other`"}]}]}}"
+  "settings with other hook, token, non-English text" = "{`"env`":{`"FAKE_TOKEN`":`"keep-me`",`"NOTE`":`"$Unicode`"},`"hooks`":{`"UserPromptSubmit`":[{`"hooks`":[{`"type`":`"command`",`"command`":`"echo other`"}]}],`"SessionStart`":[{`"matcher`":`"clear`",`"hooks`":[{`"type`":`"command`",`"command`":`"echo mine`"}]}]}}"
   "settings that is not plain JSON" = "// a comment`n{`"env`":{}}"
 }
 Write-Host "install-matrix on PowerShell $Ver ($($PSVersionTable.PSEdition))"
@@ -54,10 +55,14 @@ try {
     $r = Invoke-Hook $ours[0]
     Check "[$case] hook prints the pointer, exit 0" (($r.Out -match "^The A Skill is the default workflow") -and $r.Code -eq 0)
     Check "[$case] hook output is plain ASCII" (-not ($r.Out -match '[^\x00-\x7F]'))
+    $clr = @(Get-ClearHooks $obj)
+    Check "[$case] exactly one /clear hook after two installs, with its shell" (($clr.Count -eq 1) -and ($clr[0].shell -eq "powershell"))
+    foreach ($r in Invoke-Hook $clr[0]) { Check "[$case] /clear hook in $($r.Exe) prints the clear pointer, plain ASCII, exit 0" (($r.Out -match "^The A Skill: this chat started after /clear") -and -not ($r.Out -match '[^\x00-\x7F]') -and -not ($r.Out -match '\{\{') -and $r.Code -eq 0) }
     if ($case -like "*other hook*") {
       Check "[$case] other hook kept" (@(@($obj.hooks.UserPromptSubmit) | ForEach-Object { @($_.hooks) } | Where-Object { $_.command -eq "echo other" }).Count -eq 1)
       Check "[$case] token kept" ($obj.env.FAKE_TOKEN -eq "keep-me")
       Check "[$case] non-English text intact" ($obj.env.NOTE -eq $Unicode)
+      Check "[$case] the user's own SessionStart hook kept" (@(@($obj.hooks.SessionStart) | ForEach-Object { @($_.hooks) } | Where-Object { $_.command -eq "echo mine" }).Count -eq 1)
     }
     Check "[$case] Claude Code default mode set to auto, recorded as set by the A Skill" (($obj.permissions.defaultMode -eq "auto") -and ((Read-Utf8 (Join-Path $H ".a\settings.md")) -match "(?m)^auto_permission_state: set:unset "))
     Rename-Item $pointer "auto-pointer.md.hidden"
@@ -68,9 +73,10 @@ try {
     $env:USERPROFILE = $OldProfile
     $obj = (Read-Utf8 $SetPath) | ConvertFrom-Json
     Check "[$case] uninstall removes the hook" (@(Get-OurHooks $obj).Count -eq 0)
+    Check "[$case] uninstall removes the /clear hook and its text" ((@(Get-ClearHooks $obj).Count -eq 0) -and -not (Test-Path (Join-Path $H ".a\clear-pointer.md")))
     Check "[$case] uninstall removes the default mode it set" (-not ($obj.PSObject.Properties['permissions']))
     Check "[$case] uninstall removes pointer and Copilot file" (-not (Test-Path $pointer) -and -not (Test-Path (Join-Path $H ".copilot\instructions\a-skill.instructions.md")))
-    if ($case -like "*other hook*") { Check "[$case] after uninstall: other hook, token, non-English text intact" (($obj.env.NOTE -eq $Unicode) -and ($obj.env.FAKE_TOKEN -eq "keep-me") -and (@($obj.hooks.UserPromptSubmit).Count -eq 1)) }
+    if ($case -like "*other hook*") { Check "[$case] after uninstall: other hook, token, non-English text intact" (($obj.env.NOTE -eq $Unicode) -and ($obj.env.FAKE_TOKEN -eq "keep-me") -and (@($obj.hooks.UserPromptSubmit).Count -eq 1) -and (@($obj.hooks.SessionStart).Count -eq 1)) }
   }
   # --- Claude Code's default permission mode (auto_permission_mode): a mode the user set is changed only on their yes,
   # asked once; a no is recorded so it is never asked again; uninstall and off put back what the A Skill replaced.
@@ -116,13 +122,15 @@ try {
   $SetMd = Join-Path $H ".a\settings.md"
   Write-Utf8 $SetMd "---`n# old settings`nverbosity: normal          # the user's own value`nreview:`n  auto_tier: on`n---`n`n# About this file`n"
   $proj = { param($n) $p = Join-Path $H $n; New-Item -ItemType Directory -Force (Join-Path $p ".a") | Out-Null; $p }
-  $healthy = & $proj "healthy"; $stale = & $proj "stale"; $gone = Join-Path $H "gone"
+  $healthy = & $proj "healthy"; $stale = & $proj "stale"; $gone = Join-Path $H "gone"; $moved = & $proj "moved"
+  Write-Utf8 (Join-Path $moved ".a\project.md") (Read-Utf8 "$Repo\templates\project.md")
+  Write-Utf8 (Join-Path $moved "CLAUDE.md") ((Read-Utf8 "$Repo\templates\always-on.md") -replace '\{\{skills_root\}\}', 'C:/x/.a/skills')
   Write-Utf8 (Join-Path $healthy ".a\project.md") (Read-Utf8 "$Repo\templates\project.md")
-  Write-Utf8 (Join-Path $healthy "CLAUDE.md") (((Read-Utf8 "$Repo\templates\always-on.md") -replace '\{\{skills_root\}\}', 'C:/x/.a/skills') + "`n# the project's own rules`n")
+  Write-Utf8 (Join-Path $healthy "CLAUDE.md") (((Read-Utf8 "$Repo\templates\always-on.md") -replace '\{\{skills_root\}\}', (Join-Path $H ".a\skills").Replace('\', '/')) + "`n# the project's own rules`n")
   Write-Utf8 (Join-Path $stale ".a\project.md") "---`nproject_name: stale`ndocs_root: docs/`n---`n"
   Write-Utf8 (Join-Path $stale "CLAUDE.md") "# the project's own rules`n`n<!-- A-skill: begin (managed by /A.project.start) -->`nan old block`n<!-- A-skill: end -->`n"
   New-Item -ItemType Directory -Force (Join-Path $stale ".a\scripts") | Out-Null; Write-Utf8 (Join-Path $stale ".a\scripts\map_build.py") "# old copy`n"
-  Write-Utf8 (Join-Path $H ".a\projects.md") "| Project | Path |`n| --- | --- |`n| healthy | $healthy |`n| stale | $stale |`n| gone | $gone |`n"
+  Write-Utf8 (Join-Path $H ".a\projects.md") "| Project | Path |`n| --- | --- |`n| healthy | $healthy |`n| stale | $stale |`n| gone | $gone |`n| moved | $moved |`n"
   $env:USERPROFILE = $H
   $log = & "$Repo\install.ps1" *>&1 | Out-String -Width 4096
   $env:USERPROFILE = $OldProfile
@@ -132,13 +140,16 @@ try {
   Check "[machine] installer says which settings it added" ($log -match "New settings added .*always_on")
   Check "[machine] stale project named with its findings" (($log -match "stale \(.*config lacks") -and ($log -match "always-on block not at the top of CLAUDE.md") -and ($log -match "older version") -and ($log -match "old copies of the A Skill's helper scripts"))
   Check "[machine] missing project folder named" ($log -match "gone \(.*no .a/project.md there any more")
+  Check "[machine] project whose block points at a missing skills folder named" ($log -match "moved \(.*points at C:/x/\.a/skills, which has no core/SKILL\.md")
   Check "[machine] healthy project not mentioned" (-not ($log -match "  healthy \("))
   Write-Utf8 $SetMd ((Read-Utf8 $SetMd) -replace "(?m)^always_on\s*:\s*on", "always_on: off")
   $env:USERPROFILE = $H; & "$Repo\install.ps1" *>&1 | Out-Null; $env:USERPROFILE = $OldProfile
   $sj = Join-Path $H ".claude\settings.json"
+  Check "[machine] always_on off: no /clear hook" (-not (Test-Path $sj) -or @(Get-ClearHooks ((Read-Utf8 $sj) | ConvertFrom-Json)).Count -eq 0)
   Check "[machine] always_on off: no A Skill hook, no Copilot file" ((-not (Test-Path $sj) -or @(Get-OurHooks ((Read-Utf8 $sj) | ConvertFrom-Json)).Count -eq 0) -and -not (Test-Path (Join-Path $H ".copilot\instructions\a-skill.instructions.md")))
   Write-Utf8 $SetMd ((Read-Utf8 $SetMd) -replace "(?m)^always_on\s*:\s*off", "always_on: on")
   $env:USERPROFILE = $H; & "$Repo\install.ps1" *>&1 | Out-Null; $env:USERPROFILE = $OldProfile
+  Check "[machine] always_on back on: one /clear hook" (@(Get-ClearHooks ((Read-Utf8 $sj) | ConvertFrom-Json)).Count -eq 1)
   Check "[machine] always_on back on: hook and Copilot file back" ((@(Get-OurHooks ((Read-Utf8 $sj) | ConvertFrom-Json)).Count -eq 1) -and (Test-Path (Join-Path $H ".copilot\instructions\a-skill.instructions.md")))
   # --- other hosts: Antigravity on the machine, a skills folder given by hand, a skill of the user's own named a-*
   $H = Join-Path $Root "hosts"; $Agy = Join-Path $H ".gemini\config"; $Own = Join-Path $Agy "skills\a-mine"; $Extra = Join-Path $H "other host\skills"

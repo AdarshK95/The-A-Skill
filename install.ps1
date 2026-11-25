@@ -100,6 +100,10 @@ if ($Global) {
   if ($PointerTemplate -match '[^\x00-\x7F]') { throw "templates\auto-pointer.md has non-ASCII characters; the hook output would be garbled on some shells." }
   $PointerText = ($PointerTemplate -replace "\{\{SKILLS_ROOT\}\}", $SkillsRoot) -replace "\{\{VERSION\}\}", (Read-Utf8 "$Src\VERSION").Trim()
   Write-Utf8 $Pointer $PointerText
+  # The /clear text (handoff tasks), printed by a SessionStart hook with matcher clear: same command, other file name.
+  $ClearTemplate = Read-Utf8 "$Src\templates\clear-pointer.md"
+  if ($ClearTemplate -match '[^\x00-\x7F]') { throw "templates\clear-pointer.md has non-ASCII characters; the hook output would be garbled on some shells." }
+  Write-Utf8 (Join-Path $Dest ".a\clear-pointer.md") ($ClearTemplate -replace "\{\{SKILLS_ROOT\}\}", $SkillsRoot)
   $CopilotInstr = Join-Path $Dest ".copilot\instructions"
   New-Item -ItemType Directory -Force -Path $CopilotInstr | Out-Null
   $CopilotFile = Join-Path $CopilotInstr "a-skill.instructions.md"
@@ -139,6 +143,16 @@ if ($Global) {
     if ($groups.Count) {
       if ($s.hooks.PSObject.Properties['UserPromptSubmit']) { $s.hooks.UserPromptSubmit = $groups } else { $s.hooks | Add-Member -NotePropertyName UserPromptSubmit -NotePropertyValue $groups }
     } else { $s.hooks.PSObject.Properties.Remove('UserPromptSubmit') }
+    $ss = @()
+    foreach ($g in @($s.hooks.SessionStart)) {   # the same for the /clear hook
+      if ($null -eq $g) { continue }
+      $kept = @(@($g.hooks) | Where-Object { $_ -and ("$($_.command)" -notlike "*clear-pointer.md*") })
+      if ($kept.Count) { $g.hooks = $kept; $ss += $g }
+    }
+    if ($AlwaysOn) { $ss += [pscustomobject]@{ matcher = "clear"; hooks = @([pscustomobject]@{ type = "command"; shell = "powershell"; command = $HookCmd.Replace("auto-pointer.md", "clear-pointer.md") }) } }
+    if ($ss.Count) {
+      if ($s.hooks.PSObject.Properties['SessionStart']) { $s.hooks.SessionStart = $ss } else { $s.hooks | Add-Member -NotePropertyName SessionStart -NotePropertyValue $ss }
+    } else { $s.hooks.PSObject.Properties.Remove('SessionStart') }
     if (-not @($s.hooks.PSObject.Properties).Count) { $s.PSObject.Properties.Remove('hooks') }
     # Claude Code's default permission mode, per auto_permission_mode in settings.md. settings.json cannot hold a comment, so
     # what the A Skill did, or that the user said no, is recorded in settings.md (auto_permission_state) for the next run.
@@ -192,7 +206,7 @@ if ($Global) {
       $line = "auto_permission_state: $($newState[0])   # $($newState[1])"
       Write-Utf8 $SettingsMd ([regex]::Replace($md, '(?m)^auto_permission_state[ \t]*:[^\r\n]*', { param($m) $line }))
     }
-    $HookNote = if ($AlwaysOn) { "added (UserPromptSubmit in $Settings; backup $Settings.bak-a-skill)" } else { "removed: always_on is off in $SettingsMd" }
+    $HookNote = if ($AlwaysOn) { "added (UserPromptSubmit, and SessionStart for /clear, in $Settings; backup $Settings.bak-a-skill)" } else { "removed: always_on is off in $SettingsMd" }
   } catch { $HookNote = "NOT added: $Settings could not be read as JSON (left untouched); add it by hand (SETUP.md)"; $AutoNote = "not checked: settings.json is not plain JSON (left untouched)" }
 }
 # Projects that need /A.project.repair - only those are named; a healthy project is not mentioned.
@@ -202,7 +216,8 @@ $Index = Join-Path $Dest ".a\projects.md"
 if ($Global -and (Test-Path $Index)) {
   $tplKeys = @([regex]::Matches((Read-Utf8 "$Src\templates\project.md"), '(?m)^([a-z_]+):') | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique)
   $blockTpl = ((Read-Utf8 "$Src\templates\always-on.md") -replace '\s+', ' ').Trim()
-  $blockRx = '^' + ([regex]::Escape($blockTpl).Replace([regex]::Escape('{{skills_root}}'), '.+?')) + '$'
+  $blockParts = [regex]::Escape($blockTpl) -split [regex]::Escape([regex]::Escape('{{skills_root}}'))
+  $blockRx = '^' + $blockParts[0] + '(.+?)' + (($blockParts | Select-Object -Skip 1) -join '.+?') + '$'   # group 1: the skills path
   foreach ($row in ((Read-Utf8 $Index) -split "`r?`n")) {
     $cells = @($row.Trim().Trim('|').Split('|') | ForEach-Object { $_.Trim() })
     if (-not $row.StartsWith('|') -or $cells.Count -lt 2 -or $cells[1] -notmatch '^([A-Za-z]:[\\/]|/|~)') { continue }
@@ -220,6 +235,10 @@ if ($Global -and (Test-Path $Index)) {
       if (-not ($t -replace '(?s)\A---\r?\n.*?\r?\n---\r?\n', '').TrimStart().StartsWith('<!-- A-skill: begin')) { $found += "always-on block not at the top of $leaf" }
       $span = [regex]::Match($t, '(?s)<!-- A-skill: begin.*?A-skill: end -->')
       if ($span.Success -and (($span.Value -replace '\s+', ' ').Trim() -notmatch $blockRx)) { $found += "always-on block in $leaf is from an older version" }
+      elseif ($span.Success) {
+        $sk = $Matches[1]; $skFull = if ($sk.StartsWith('~')) { $HOME + $sk.Substring(1) } elseif ([IO.Path]::IsPathRooted($sk)) { $sk } else { Join-Path $path $sk }
+        if (-not (Test-Path (Join-Path $skFull 'core\SKILL.md'))) { $found += "always-on block in $leaf points at $sk, which has no core/SKILL.md" }
+      }
     }
     $old = @('page_build.py', 'map_build.py' | Where-Object { Test-Path (Join-Path $path ".a\scripts\$_") })
     if ($old.Count) { $found += "old copies of the A Skill's helper scripts in .a/scripts/ ($($old -join ', '); they now run from the install)" }

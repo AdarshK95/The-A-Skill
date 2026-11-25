@@ -95,6 +95,9 @@ if [ "$GLOBAL" = 1 ]; then
   # The pointer is printed by a shell before every message; plain ASCII survives every shell's output encoding.
   if LC_ALL=C grep -q '[^[:print:][:space:]]' "$SRC/templates/auto-pointer.md"; then echo "ERROR: templates/auto-pointer.md has non-ASCII characters; the hook output would be garbled on some shells."; exit 1; fi
   sed "s|{{SKILLS_ROOT}}|$SKILLS_ROOT|g; s|{{VERSION}}|$VER|g" "$SRC/templates/auto-pointer.md" > "$POINTER"
+  # The /clear text (handoff tasks), printed by a SessionStart hook with matcher clear; settings_hook.py derives its command.
+  if LC_ALL=C grep -q '[^[:print:][:space:]]' "$SRC/templates/clear-pointer.md"; then echo "ERROR: templates/clear-pointer.md has non-ASCII characters; the hook output would be garbled on some shells."; exit 1; fi
+  sed "s|{{SKILLS_ROOT}}|$SKILLS_ROOT|g" "$SRC/templates/clear-pointer.md" > "$DEST/.a/clear-pointer.md"
   mkdir -p "$DEST/.copilot/instructions"
   if [ "$ALWAYS_ON" = 1 ]; then { printf -- "---\napplyTo: '**'\ndescription: The A Skill is the default workflow\n---\n\n"; cat "$POINTER"; } > "$DEST/.copilot/instructions/a-skill.instructions.md"
   else rm -f "$DEST/.copilot/instructions/a-skill.instructions.md"; fi

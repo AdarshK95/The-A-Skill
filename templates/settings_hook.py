@@ -1,9 +1,10 @@
-"""Add or remove The A Skill's UserPromptSubmit hook in a Claude Code settings.json, and apply the user's choice of
+"""Add or remove The A Skill's hooks in a Claude Code settings.json (UserPromptSubmit: auto-pointer.md before every
+message; SessionStart, matcher clear: clear-pointer.md after /clear, same command with the other file name), and apply the user's choice of
 Claude Code's default permission mode (auto_permission_mode in ~/.a/settings.md). Used by install.sh / uninstall.sh.
 
 Usage:  python3 settings_hook.py <settings.json> '<command>' [shell] [--auto <settings.md> [yes|no]]   install
         python3 settings_hook.py <settings.json> '' [shell] --restore <settings.md>                  uninstall
-An empty command removes the hook. Only hooks whose command mentions auto-pointer.md and the keys
+An empty command removes both hooks. Only hooks whose command mentions auto-pointer.md or clear-pointer.md and the keys
 permissions.defaultMode / disableAutoMode are touched; every other key is kept. A backup is written first.
 Never prints the file's contents (it can hold tokens). Prints the hook result, then a line starting "AUTO: ".
 Same rules as the auto-mode block in install.ps1 / uninstall.ps1; keep them in step.
@@ -35,17 +36,18 @@ if os.path.exists(path):
 before = json.dumps(settings, sort_keys=True)
 
 hooks = settings.setdefault("hooks", {})
-groups = hooks.setdefault("UserPromptSubmit", [])
-for g in groups:
-    g["hooks"] = [h for h in g.get("hooks", []) if "auto-pointer.md" not in h.get("command", "")]
-groups[:] = [g for g in groups if g["hooks"]]
-if cmd:
-    hook = {"type": "command", "command": cmd}
-    if shell:
-        hook["shell"] = shell
-    groups.append({"hooks": [hook]})
-if not groups:
-    del hooks["UserPromptSubmit"]
+for event, marker, matcher in (("UserPromptSubmit", "auto-pointer.md", None), ("SessionStart", "clear-pointer.md", "clear")):
+    groups = hooks.setdefault(event, [])
+    for g in groups:
+        g["hooks"] = [h for h in g.get("hooks", []) if marker not in h.get("command", "")]
+    groups[:] = [g for g in groups if g["hooks"]]
+    if cmd:
+        hook = {"type": "command", "command": cmd.replace("auto-pointer.md", marker)}
+        if shell:
+            hook["shell"] = shell
+        groups.append({"matcher": matcher, "hooks": [hook]} if matcher else {"hooks": [hook]})
+    if not groups:
+        del hooks[event]
 if not hooks:
     del settings["hooks"]
 
@@ -140,6 +142,6 @@ if new_state:
     md2, n = re.subn(r"(?m)^auto_permission_state[ \t]*:[^\r\n]*", lambda _: line, md)
     if n:
         open(md_path, "w", encoding="utf-8", newline="").write(md2)
-print(f"added (UserPromptSubmit in {path}; backup {path}.bak-a-skill)" if cmd else f"removed the A Skill hook from {path}")
+print(f"added (UserPromptSubmit, and SessionStart for /clear, in {path}; backup {path}.bak-a-skill)" if cmd else f"removed the A Skill hooks from {path}")
 if auto:
     print("AUTO: " + auto_note)

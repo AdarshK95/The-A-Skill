@@ -90,6 +90,7 @@ Rules for the block:
 - **No bare phrases.** "Nothing", "as above", "see earlier", "complete" are not allowed without the object and the place: not "Not done: nothing" but "Not done: everything you asked for in this message is implemented in the files above".
 - **Say where the changes live** so the user can open them: a version and a zip, a branch, a folder.
 - **Say what the user must do**, with the file or command, and what will happen when they do it. Never a chore the agent caused: no "delete the folder I left", no "fix the file I half-wrote". If the agent left something, it is not done.
+- **A phase end or a suggested `/clear` hands over in full.** *Your next step* gives the feature file's full path, the exact `##` heading to read, and a fenced, paste-ready starter prompt, and the same prompt is recorded as a handoff task (`handoff-tasks.md`). "The handoff is up to date" alone fails this rule. Running `/clear` stays the user's act; after it, the user types `go` and the new chat offers the next handoff task (a workaround: nothing can run `/clear` for them).
 
 A turn that only analyzed says `Done: analysis only — no file was changed` and names where the analysis was written. The block is never omitted and never merged into prose; an answer that lays out findings and stops is not finished. The same block, as the last line under *What happened* in the user summary, closes every feature at Close.
 

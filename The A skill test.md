@@ -1,3 +1,7 @@
+C:/Users/User 
+Select-String auto-pointer.md $HOME\.claude\settings.json; Get-Content $HOME\.a\VERSION
+
+
 user: i want you to find bugs issues and problems in the app
 
 Claude: I read the uncommitted changes and the storage, trash and editor code, but I didn't run the app on a device. I found no crash-level bug, but there are a few real data-safety problems. Everything below comes from reading the code.
