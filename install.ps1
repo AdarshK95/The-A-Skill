@@ -4,7 +4,9 @@
 #   -SkillsDir <dir>                 also write the commands as skills (<name>\SKILL.md) into <dir>: the skills folder of a
 #                                    host that discovers skills instead of command files (hosts.md says how to find it)
 # Idempotent: re-running updates the method and commands, never a project's documents or config.
-param([string]$Project = "", [string]$SkillsDir = "")
+#   -AutoMode yes|no                 the user's answer when the installer printed NEEDS DECISION for Claude Code's default
+#                                    permission mode (a mode they set themselves); asked once, recorded in ~\.a\settings.md
+param([string]$Project = "", [string]$SkillsDir = "", [ValidateSet("", "yes", "no")][string]$AutoMode = "")
 $ErrorActionPreference = "Stop"
 # Every text read and write is UTF-8 (no byte-order mark) by name: Windows PowerShell 5.1 would otherwise read ANSI and PowerShell 7 UTF-8.
 function Read-Utf8([string]$Path) { [IO.File]::ReadAllText($Path, [Text.Encoding]::UTF8) }
@@ -89,7 +91,7 @@ if (Get-ChildItem (Join-Path $Dest ".claude\commands"),$CopilotDir -Filter "A.*"
 
 # On by default (global only): a pointer every message starts with, so a message with no /A.* command runs auto mode.
 # ponytail: project-level installs get no hook (no path that works for every clone); their always-on block stays at the top of CLAUDE.md instead.
-$HookNote = "not added (project-level install)"
+$HookNote = "not added (project-level install)"; $AutoNote = ""
 if ($Global) {
   $Pointer = (Join-Path $Dest ".a\auto-pointer.md") -replace "\\","/"
   $PointerTemplate = Read-Utf8 "$Src\templates\auto-pointer.md"
@@ -138,9 +140,60 @@ if ($Global) {
       if ($s.hooks.PSObject.Properties['UserPromptSubmit']) { $s.hooks.UserPromptSubmit = $groups } else { $s.hooks | Add-Member -NotePropertyName UserPromptSubmit -NotePropertyValue $groups }
     } else { $s.hooks.PSObject.Properties.Remove('UserPromptSubmit') }
     if (-not @($s.hooks.PSObject.Properties).Count) { $s.PSObject.Properties.Remove('hooks') }
+    # Claude Code's default permission mode, per auto_permission_mode in settings.md. settings.json cannot hold a comment, so
+    # what the A Skill did, or that the user said no, is recorded in settings.md (auto_permission_state) for the next run.
+    # Same rules as templates/settings_hook.py (used by install.sh); keep the two in step.
+    $md = Read-Utf8 $SettingsMd
+    $amOn = $md -notmatch '(?m)^auto_permission_mode\s*:\s*off\b'
+    $amState = if ($md -match '(?m)^auto_permission_state\s*:\s*([^\s#]+)') { $Matches[1] } else { "none" }
+    $perms = if ($s.PSObject.Properties['permissions'] -and $s.permissions -is [System.Management.Automation.PSCustomObject]) { $s.permissions } else { $null }
+    $cur = if ($perms -and $perms.PSObject.Properties['defaultMode']) { $perms.defaultMode } else { $null }
+    $dis = ($perms -and $perms.PSObject.Properties['disableAutoMode']) -or [bool]$s.PSObject.Properties['disableAutoMode']
+    $owned = $amState.StartsWith("set:"); $was = if ($owned) { $amState.Substring(4) } else { "" }
+    $today = Get-Date -Format 'dd MMM yy'; $newState = $null
+    $setAuto = {
+      if (-not $s.PSObject.Properties['permissions']) { $s | Add-Member -NotePropertyName permissions -NotePropertyValue ([pscustomobject]@{}) }
+      $s.permissions | Add-Member -Force -NotePropertyName defaultMode -NotePropertyValue "auto"
+      $s.permissions.PSObject.Properties.Remove('disableAutoMode'); $s.PSObject.Properties.Remove('disableAutoMode')
+    }
+    $putBack = {
+      $base, $d = $was -split '\+', 2
+      if ($base -eq "unset") { $s.permissions.PSObject.Properties.Remove('defaultMode') } else { $s.permissions.defaultMode = $base }
+      if ($d) { $s.permissions | Add-Member -Force -NotePropertyName disableAutoMode -NotePropertyValue "disable" }
+      if (-not @($s.permissions.PSObject.Properties).Count) { $s.PSObject.Properties.Remove('permissions') }
+    }
+    if (-not $amOn) {
+      if ($owned -and $cur -eq "auto") { . $putBack; $AutoNote = "auto_permission_mode is off: put back what was there before ($was)" }
+      else { $AutoNote = "auto_permission_mode is off in settings.md: not touched" }
+      if ($owned) { $newState = @("none", "auto_permission_mode is off; the A Skill no longer manages this") }
+    } elseif ($amState -eq "declined") { $AutoNote = "left as it is: you said no earlier (recorded in settings.md; no reminders)" }
+    elseif ($cur -eq "auto" -and -not $dis) { $AutoNote = "already auto" + $(if ($owned) { " (set by the A Skill)" } else { "" }) }
+    elseif ($owned) {
+      $AutoNote = "left as it is: changed after the A Skill set auto; recorded so it is never asked about"
+      $newState = @("declined", "changed by the user after the A Skill set auto; seen $today; left alone, no reminders")
+    } elseif ($null -eq $cur -and -not $dis) {
+      . $setAuto; $AutoNote = "set to auto (it was not set; uninstall or auto_permission_mode: off removes it again)"
+      $newState = @("set:unset", "the A Skill set defaultMode auto on $today; uninstall puts back: unset")
+    } else {
+      $prev = if ($null -ne $cur) { "$cur" } else { "unset" }
+      $shown = "'$prev'" + $(if ($dis) { " and auto mode turned off (disableAutoMode)" } else { "" })
+      if ($prev -notmatch '^[A-Za-z]+$') { $AutoNote = "left as it is: defaultMode holds an unrecognised value" }
+      elseif ($AutoMode -eq "yes") {
+        . $setAuto; $was = $prev + $(if ($dis) { "+disable" } else { "" })
+        $AutoNote = "set to auto (was $shown; uninstall or auto_permission_mode: off puts that back)"
+        $newState = @("set:$was", "the A Skill set defaultMode auto on $today with the user's yes; uninstall puts back: $was")
+      } elseif ($AutoMode -eq "no") {
+        $AutoNote = "left as it is; recorded in settings.md that you said no, so this is never asked again"
+        $newState = @("declined", "asked $today, the user said no; the A Skill leaves this alone, no reminders")
+      } else { $AutoNote = "NEEDS DECISION: Claude Code's default permission mode is $shown. Agents: ask the user once whether to switch it to auto, then re-run the installer with -AutoMode yes or -AutoMode no (install.sh: --auto-mode)" }
+    }
     Write-Utf8 $Settings ($s | ConvertTo-Json -Depth 100)
+    if ($newState) {
+      $line = "auto_permission_state: $($newState[0])   # $($newState[1])"
+      Write-Utf8 $SettingsMd ([regex]::Replace($md, '(?m)^auto_permission_state[ \t]*:[^\r\n]*', { param($m) $line }))
+    }
     $HookNote = if ($AlwaysOn) { "added (UserPromptSubmit in $Settings; backup $Settings.bak-a-skill)" } else { "removed: always_on is off in $SettingsMd" }
-  } catch { $HookNote = "NOT added: $Settings could not be read as JSON (left untouched); add it by hand (SETUP.md)" }
+  } catch { $HookNote = "NOT added: $Settings could not be read as JSON (left untouched); add it by hand (SETUP.md)"; $AutoNote = "not checked: settings.json is not plain JSON (left untouched)" }
 }
 # Projects that need /A.project.repair - only those are named; a healthy project is not mentioned.
 # Same checks as templates/project_check.py (used by install.sh); keep the two in step.
@@ -187,6 +240,7 @@ Write-Host "  On by default (auto mode every message): Claude Code hook $HookNot
 Write-Host "  Detected: $Detected"
 if ($Global) { Write-Host "                                   Copilot: $(if ($AlwaysOn) { "$CopilotInstr\a-skill.instructions.md" } else { 'off (always_on: off)' })" }
 if ($Global -and $AgyNote) { Write-Host "                                   Antigravity: $AgyNote" }
+if ($Global -and $AutoNote) { Write-Host "  Claude Code default permission mode (auto_permission_mode): $AutoNote" }
 if ($newKeys.Count) { Write-Host "  New settings added to $SettingsMd with their defaults: $($newKeys -join ', ')" }
 Write-Host ""
 if ($Global) {

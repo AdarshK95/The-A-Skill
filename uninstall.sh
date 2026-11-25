@@ -26,13 +26,16 @@ wrappers | sed 's/^/  /'
 for g in $GLOBS; do [ -e "$g" ] && echo "  $g"; done
 SETTINGS="$DEST/.claude/settings.json"; HAS_HOOK=0
 [ "$GLOBAL" = 1 ] && [ -f "$SETTINGS" ] && grep -q "auto-pointer\.md" "$SETTINGS" && HAS_HOOK=1
+# Auto mode the A Skill set (recorded in ~/.a/settings.md) is put back to what was there before; read before ~/.a goes.
+SET_AUTO=0; [ "$GLOBAL" = 1 ] && [ -f "$SETTINGS" ] && grep -Eq '^auto_permission_state[[:space:]]*:[[:space:]]*set:' "$DEST/.a/settings.md" 2>/dev/null && SET_AUTO=1
 [ "$HAS_HOOK" = 1 ] && echo "  the A Skill hook in $SETTINGS (only that entry; backup first)"
+[ "$SET_AUTO" = 1 ] && echo "  Claude Code's default permission mode auto in $SETTINGS: put back to what it was before the A Skill set it"
 echo "Kept (yours): every project's .a/project.md, .a/shared/, documentation, board, activity files, instruction-file blocks; ~/.a/projects.md; ~/.a/subskills (your plug-in skills)"
 [ "$MODE" = yes ] || { echo "Nothing removed (dry run). Re-run with --yes to remove the paths above."; exit 0; }
-if [ "$HAS_HOOK" = 1 ]; then   # before the templates folder (which holds settings_hook.py) is removed
+if [ "$HAS_HOOK" = 1 ] || [ "$SET_AUTO" = 1 ]; then   # before the templates folder (which holds settings_hook.py) is removed
   PY=""; for c in python3 python; do "$c" -c "" 2>/dev/null && PY="$c" && break; done   # skips stubs that exist but do not run
-  if [ -n "$PY" ]; then "$PY" "$DEST/.a/templates/settings_hook.py" "$SETTINGS" ""
-  else echo "NOTE: Python not found; remove the UserPromptSubmit entry mentioning auto-pointer.md from $SETTINGS by hand."; fi
+  if [ -n "$PY" ]; then "$PY" "$DEST/.a/templates/settings_hook.py" "$SETTINGS" "" --restore "$DEST/.a/settings.md" | sed 's/^AUTO: /Claude Code default permission mode: /'
+  else echo "NOTE: Python not found; remove the UserPromptSubmit entry mentioning auto-pointer.md from $SETTINGS by hand, and permissions.defaultMode if the A Skill set it ($DEST/.a/settings.md, auto_permission_state)."; fi
 fi
 wrappers | while IFS= read -r d; do rm -rf "$d"; done   # before the list of folders itself is removed
 for t in $TARGETS; do [ -e "$t" ] && rm -rf "$t"; done

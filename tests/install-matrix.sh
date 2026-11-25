@@ -40,13 +40,50 @@ for case in missing empty full notjson nopython; do
   if [ $case = full ]; then
     check "[$case] other hook, token, non-English text kept" "$(q "print(int(s['env']['FAKE_TOKEN']=='keep-me' and s['env']['NOTE']=='café 日本 —' and any(h['command']=='echo other' for g in s['hooks']['UserPromptSubmit'] for h in g['hooks'])))" "$S")"
   fi
+  check "[$case] Claude Code default mode set to auto, recorded as set by the A Skill" "$([ "$(q "print(s.get('permissions',{}).get('defaultMode'))" "$S")" = auto ] && grep -q '^auto_permission_state: set:unset ' "$H/.a/settings.md" && echo 1 || echo 0)"
   mv "$P" "$P.hidden"; OUT="$(bash -c "$CMD")"; CODE=$?; mv "$P.hidden" "$P"
   check "[$case] pointer missing: hook says so, exit 0" "$(echo "$OUT" | grep -q 'pointer file missing' && [ $CODE = 0 ] && echo 1 || echo 0)"
   HOME="$H" sh "$H/.a/templates/uninstall.sh" --yes >/dev/null 2>&1
   check "[$case] uninstall removes the hook" "$(q "print(int(not [h for g in s.get('hooks',{}).get('UserPromptSubmit',[]) for h in g['hooks'] if 'auto-pointer.md' in h['command']]))" "$S")"
+  check "[$case] uninstall removes the default mode it set" "$(q "print(int('permissions' not in s))" "$S")"
   check "[$case] uninstall removes pointer and Copilot file" "$([ ! -e "$P" ] && [ ! -e "$H/.copilot/instructions/a-skill.instructions.md" ] && echo 1 || echo 0)"
   [ $case = full ] && check "[$case] after uninstall: other hook, token, non-English text intact" "$(q "print(int(s['env']['FAKE_TOKEN']=='keep-me' and s['env']['NOTE']=='café 日本 —' and len(s['hooks']['UserPromptSubmit'])==1))" "$S")"
 done
+# --- Claude Code's default permission mode (auto_permission_mode): a mode the user set is changed only on their yes,
+# asked once; a no is recorded so it is never asked again; uninstall and off put back what the A Skill replaced.
+perm() { q "p=s.get('permissions',{}); print(p.get('$2'))" "$1/.claude/settings.json"; }   # perm <home> <key>
+state() { sed -n 's/^auto_permission_state[[:space:]]*:[[:space:]]*\([^[:space:]#]*\).*/\1/p' "$1/.a/settings.md"; }
+newhome() { h="$ROOT/am-$1"; mkdir -p "$h/.claude"; [ -z "$2" ] || printf '%s' "$2" > "$h/.claude/settings.json"; echo "$h"; }
+run() { h="$1"; shift; HOME="$h" sh "$REPO/install.sh" "$@" 2>&1; }
+unin() { HOME="$1" sh "$1/.a/templates/uninstall.sh" --yes >/dev/null 2>&1; }
+H="$(newhome plan '{"permissions":{"defaultMode":"plan"}}')"
+LOG="$(run "$H")"
+check "[auto mode] a mode the user set is kept and the installer asks" "$([ "$(perm "$H" defaultMode)" = plan ] && echo "$LOG" | grep -q "NEEDS DECISION: .*'plan'" && echo 1 || echo 0)"
+LOG="$(run "$H" --auto-mode no)"
+check "[auto mode] answer no: kept, recorded with a no-reminders note" "$([ "$(perm "$H" defaultMode)" = plan ] && [ "$(state "$H")" = declined ] && grep -q 'user said no.*no reminders' "$H/.a/settings.md" && echo "$LOG" | grep -q 'never asked again' && echo 1 || echo 0)"
+LOG="$(run "$H")"
+check "[auto mode] after a no, the next update does not ask again" "$(echo "$LOG" | grep -q 'NEEDS DECISION' && echo 0 || echo 1)"
+H="$(newhome yes '{"permissions":{"defaultMode":"acceptEdits","disableAutoMode":"disable"},"env":{"FAKE_TOKEN":"keep-me"}}')"
+LOG="$(run "$H")"
+check "[auto mode] auto mode turned off by the user: asks, names it" "$(echo "$LOG" | grep -q 'NEEDS DECISION: .*disableAutoMode' && [ "$(perm "$H" disableAutoMode)" = disable ] && echo 1 || echo 0)"
+run "$H" --auto-mode yes >/dev/null
+check "[auto mode] answer yes: auto, turn-off removed, old values recorded, token kept" "$([ "$(perm "$H" defaultMode)" = auto ] && [ "$(perm "$H" disableAutoMode)" = None ] && [ "$(state "$H")" = set:acceptEdits+disable ] && [ "$(q "print(s['env']['FAKE_TOKEN'])" "$H/.claude/settings.json")" = keep-me ] && echo 1 || echo 0)"
+unin "$H"
+check "[auto mode] uninstall puts back the user's mode and turn-off, record reset" "$([ "$(perm "$H" defaultMode)" = acceptEdits ] && [ "$(perm "$H" disableAutoMode)" = disable ] && [ "$(state "$H")" = none ] && echo 1 || echo 0)"
+H="$(newhome off '')"; run "$H" >/dev/null
+sed -i 's/^auto_permission_mode:[[:space:]]*on/auto_permission_mode: off/' "$H/.a/settings.md"
+LOG="$(run "$H")"
+check "[auto mode] switched off after the A Skill set it: put back, record reset" "$([ "$(perm "$H" defaultMode)" = None ] && [ "$(state "$H")" = none ] && echo "$LOG" | grep -q 'put back' && echo 1 || echo 0)"
+run "$H" >/dev/null
+check "[auto mode] off: never set on a later install" "$([ "$(perm "$H" defaultMode)" = None ] && echo 1 || echo 0)"
+H="$(newhome changed '')"; run "$H" >/dev/null
+sed -i 's/"auto"/"plan"/' "$H/.claude/settings.json"
+LOG="$(run "$H")"
+check "[auto mode] changed by the user after the A Skill set it: left alone, never asked" "$([ "$(perm "$H" defaultMode)" = plan ] && [ "$(state "$H")" = declined ] && ! echo "$LOG" | grep -q 'NEEDS DECISION' && echo 1 || echo 0)"
+unin "$H"
+check "[auto mode] uninstall leaves a mode the user changed" "$([ "$(perm "$H" defaultMode)" = plan ] && echo 1 || echo 0)"
+H="$(newhome own '{"permissions":{"defaultMode":"auto"}}')"; run "$H" >/dev/null; unin "$H"
+check "[auto mode] auto the user set themselves survives uninstall" "$([ "$(perm "$H" defaultMode)" = auto ] && [ "$(state "$H")" = none ] && echo 1 || echo 0)"
 # --- the machine: settings from an older version, always_on, and which projects need /A.project.repair
 H="$ROOT/machine"; mkdir -p "$H/.a"; SET="$H/.a/settings.md"
 printf -- '---\n# old settings\nverbosity: normal          # the user'"'"'s own value\nreview:\n  auto_tier: on\n---\n\n# About this file\n' > "$SET"

@@ -16,6 +16,7 @@ For a person, or for an agent asked to "install this repo into my project". Step
 | `~/.claude/commands/A.*.md` | One file per command | Claude Code shows `/A.rootcause`, `/A.plan`, … in every folder |
 | `~/.a/commands/copilot/A.*.prompt.md` | One file per command | Copilot in VS Code, after adding that folder to `chat.promptFilesLocations` |
 | `~/.a/auto-pointer.md` + one `UserPromptSubmit` hook in `~/.claude/settings.json` | A short pointer printed in front of every message | **On by default**: a message with no `/A.*` command runs auto mode. The installer backs up `settings.json` to `settings.json.bak-a-skill` and touches no other key |
+| `permissions.defaultMode` in `~/.claude/settings.json` | Claude Code starts every session in auto mode (a safety classifier approves routine actions instead of a prompt each time) | **On by default** (`auto_permission_mode` in `~/.a/settings.md`; `off` and it is never touched). Set only when no mode is set. A mode you chose yourself, or auto mode you turned off, is changed only after you say yes, asked once by the agent running the installer; a no is noted in `~/.a/settings.md` (`auto_permission_state`) and never asked again. Uninstall, or `off`, puts back what was there before |
 | `~/.copilot/instructions/a-skill.instructions.md` | The same pointer for Copilot (`applyTo: '**'`) | On by default where Copilot loads user instructions — confirm with the probe under *Verify* |
 | `~/.gemini/config/skills/a-*/SKILL.md` and `~/.gemini/config/plugins/a-skill/` | For Antigravity: each command as a skill (`/A.plan` is `a-plan`), and the pointer as an always-on rule | Written only when Antigravity is on the machine (`~/.gemini` exists). Antigravity looks for skills there or in a project's `.agents/` folder, and nowhere else |
 | `~/.a/skills-dirs` | The skills folders of other agents that the installer keeps current, one path per line | A folder is added with `--skills-dir <folder>` (`-SkillsDir <folder>`); see *Any other agent* below |
@@ -39,6 +40,8 @@ The agent runs section B, then reports **exactly in this shape** — not a list 
 > To see the `/A.*` shortcuts in VS Code I need to do two things, with your approval: add `<copilot folder>` to the setting `chat.promptFilesLocations`, and reload the window. Shall I? (Claude Code needs nothing.)
 >
 > The IDE will also ask before I read the method files, because they live under your user folder, outside the workspace. I'll look for a setting that allows it permanently; if there isn't one, I'll test the prompt once with you; and only then suggest keeping a copy of the method inside this workspace — with your approval at each step.
+>
+> Claude Code: <the installer's `default permission mode` line, in plain words>. *(Only when that line starts with `NEEDS DECISION`: ask once whether to switch to auto, then re-run the installer with `-AutoMode yes|no` / `--auto-mode yes|no`, as `skills/skill-update/SKILL.md › Step 2, 2b` says.)*
 >
 > One idea to know: the skill remembers work **per project**. In any folder you want to work in, run `/A.project.start` once; everything done there — board, logs, decisions — becomes that project's memory, separate from every other project. `/A.project.list` shows them all.
 

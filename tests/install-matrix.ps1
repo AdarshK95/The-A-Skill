@@ -59,6 +59,7 @@ try {
       Check "[$case] token kept" ($obj.env.FAKE_TOKEN -eq "keep-me")
       Check "[$case] non-English text intact" ($obj.env.NOTE -eq $Unicode)
     }
+    Check "[$case] Claude Code default mode set to auto, recorded as set by the A Skill" (($obj.permissions.defaultMode -eq "auto") -and ((Read-Utf8 (Join-Path $H ".a\settings.md")) -match "(?m)^auto_permission_state: set:unset "))
     Rename-Item $pointer "auto-pointer.md.hidden"
     foreach ($r in Invoke-Hook $ours[0]) { Check "[$case] pointer missing: hook in $($r.Exe) says so, exit 0" (($r.Out -match "pointer file missing") -and $r.Code -eq 0) }
     Rename-Item "$pointer.hidden" "auto-pointer.md"
@@ -67,9 +68,49 @@ try {
     $env:USERPROFILE = $OldProfile
     $obj = (Read-Utf8 $SetPath) | ConvertFrom-Json
     Check "[$case] uninstall removes the hook" (@(Get-OurHooks $obj).Count -eq 0)
+    Check "[$case] uninstall removes the default mode it set" (-not ($obj.PSObject.Properties['permissions']))
     Check "[$case] uninstall removes pointer and Copilot file" (-not (Test-Path $pointer) -and -not (Test-Path (Join-Path $H ".copilot\instructions\a-skill.instructions.md")))
     if ($case -like "*other hook*") { Check "[$case] after uninstall: other hook, token, non-English text intact" (($obj.env.NOTE -eq $Unicode) -and ($obj.env.FAKE_TOKEN -eq "keep-me") -and (@($obj.hooks.UserPromptSubmit).Count -eq 1)) }
   }
+  # --- Claude Code's default permission mode (auto_permission_mode): a mode the user set is changed only on their yes,
+  # asked once; a no is recorded so it is never asked again; uninstall and off put back what the A Skill replaced.
+  $mode = { param($h) $o = (Read-Utf8 (Join-Path $h ".claude\settings.json")) | ConvertFrom-Json; if ($o.PSObject.Properties['permissions']) { $o.permissions } else { $null } }
+  $state = { param($h) if ((Read-Utf8 (Join-Path $h ".a\settings.md")) -match '(?m)^auto_permission_state\s*:\s*([^\s#]+)') { $Matches[1] } }
+  $run = { param($h, $a) if (-not $a) { $a = @{} }; $env:USERPROFILE = $h; try { & "$Repo\install.ps1" @a *>&1 | Out-String -Width 4096 } finally { $env:USERPROFILE = $OldProfile } }
+  $unin = { param($h) $env:USERPROFILE = $h; try { & "$h\.a\templates\uninstall.ps1" -Yes *>&1 | Out-Null } finally { $env:USERPROFILE = $OldProfile } }
+  $newHome = { param($n, $json) $h = Join-Path $Root "am-$n"; New-Item -ItemType Directory -Force (Join-Path $h ".claude") | Out-Null; if ($json) { Write-Utf8 (Join-Path $h ".claude\settings.json") $json }; $h }
+  $h = & $newHome "plan" '{"permissions":{"defaultMode":"plan"}}'
+  $log = & $run $h
+  Check "[auto mode] a mode the user set is kept and the installer asks" (((& $mode $h).defaultMode -eq "plan") -and ($log -match "NEEDS DECISION: .*'plan'"))
+  $log = & $run $h @{ AutoMode = "no" }
+  Check "[auto mode] answer no: kept, recorded with a no-reminders note" (((& $mode $h).defaultMode -eq "plan") -and ((& $state $h) -eq "declined") -and ((Read-Utf8 (Join-Path $h ".a\settings.md")) -match "user said no.*no reminders") -and ($log -match "never asked again"))
+  $log = & $run $h
+  Check "[auto mode] after a no, the next update does not ask again" ((-not ($log -match "NEEDS DECISION")) -and ((& $mode $h).defaultMode -eq "plan"))
+  $h = & $newHome "yes" '{"permissions":{"defaultMode":"acceptEdits","disableAutoMode":"disable"},"env":{"FAKE_TOKEN":"keep-me"}}'
+  $log = & $run $h
+  Check "[auto mode] auto mode turned off by the user: asks, names it" (($log -match "NEEDS DECISION: .*disableAutoMode") -and ((& $mode $h).disableAutoMode -eq "disable"))
+  & $run $h @{ AutoMode = "yes" } | Out-Null
+  $p = & $mode $h
+  Check "[auto mode] answer yes: auto, turn-off removed, old values recorded, token kept" (($p.defaultMode -eq "auto") -and -not $p.PSObject.Properties['disableAutoMode'] -and ((& $state $h) -eq "set:acceptEdits+disable") -and ((((Read-Utf8 (Join-Path $h ".claude\settings.json")) | ConvertFrom-Json).env.FAKE_TOKEN) -eq "keep-me"))
+  & $unin $h; $p = & $mode $h
+  Check "[auto mode] uninstall puts back the user's mode and turn-off, record reset" (($p.defaultMode -eq "acceptEdits") -and ($p.disableAutoMode -eq "disable") -and ((& $state $h) -eq "none"))
+  $h = & $newHome "off" $null
+  & $run $h | Out-Null
+  $md = Join-Path $h ".a\settings.md"; Write-Utf8 $md ((Read-Utf8 $md) -replace "(?m)^auto_permission_mode\s*:\s*on", "auto_permission_mode: off")
+  $log = & $run $h
+  Check "[auto mode] switched off after the A Skill set it: put back, record reset" (($null -eq (& $mode $h)) -and ((& $state $h) -eq "none") -and ($log -match "put back"))
+  & $run $h | Out-Null
+  Check "[auto mode] off: never set on a later install" ($null -eq (& $mode $h))
+  $h = & $newHome "changed" $null
+  & $run $h | Out-Null
+  Write-Utf8 (Join-Path $h ".claude\settings.json") ((Read-Utf8 (Join-Path $h ".claude\settings.json")) -replace '"auto"', '"plan"')
+  $log = & $run $h
+  Check "[auto mode] changed by the user after the A Skill set it: left alone, never asked" (((& $mode $h).defaultMode -eq "plan") -and ((& $state $h) -eq "declined") -and -not ($log -match "NEEDS DECISION"))
+  & $unin $h
+  Check "[auto mode] uninstall leaves a mode the user changed" ((& $mode $h).defaultMode -eq "plan")
+  $h = & $newHome "own" '{"permissions":{"defaultMode":"auto"}}'
+  & $run $h | Out-Null; & $unin $h
+  Check "[auto mode] auto the user set themselves survives uninstall" (((& $mode $h).defaultMode -eq "auto") -and ((& $state $h) -eq "none"))
   # --- the machine: settings from an older version, always_on, and which projects need /A.project.repair
   $H = Join-Path $Root "machine"; New-Item -ItemType Directory -Force (Join-Path $H ".a") | Out-Null
   $SetMd = Join-Path $H ".a\settings.md"

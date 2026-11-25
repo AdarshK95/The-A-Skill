@@ -4,14 +4,17 @@
 #   sh install.sh --project DIR   project-level: everything inside DIR (for a repository that must carry the method)
 #   --skills-dir DIR              also write the commands as skills (<name>/SKILL.md) into DIR: the skills folder of a
 #                                 host that discovers skills instead of command files (hosts.md says how to find it)
+#   --auto-mode yes|no            the user's answer when the installer printed NEEDS DECISION for Claude Code's default
+#                                 permission mode (a mode they set themselves); asked once, recorded in ~/.a/settings.md
 # Idempotent: re-running updates the method and commands, never a project's documents or config.
 set -e
 SRC="$(cd "$(dirname "$0")" && pwd)"
 VER="$(tr -d '\r\n' < "$SRC/VERSION")"
-DEST="$HOME"; GLOBAL=1; EXTRA_SKILLS_DIR=""
+DEST="$HOME"; GLOBAL=1; EXTRA_SKILLS_DIR=""; AUTO_ANSWER=""
 while [ $# -gt 0 ]; do case "$1" in
   --project) DEST="$(cd "$2" && pwd)"; GLOBAL=0; shift;;
   --skills-dir) mkdir -p "$2"; EXTRA_SKILLS_DIR="$(cd "$2" && pwd)"; shift;;
+  --auto-mode) case "$2" in yes|no) AUTO_ANSWER="$2";; *) echo "--auto-mode takes yes or no"; exit 2;; esac; shift;;
   *) echo "unknown option $1"; exit 2;;
 esac; shift; done
 if [ "$GLOBAL" = 1 ]; then SKILLS_ROOT="$HOME/.a/skills"; COPILOT_DIR="$HOME/.a/commands/copilot"
@@ -108,8 +111,11 @@ if [ "$GLOBAL" = 1 ]; then
   PY=""; for c in python3 python; do "$c" -c "" 2>/dev/null && PY="$c" && break; done   # skips stubs that exist but do not run
   # The hook names its shell (bash: this installer runs in it) and exits 0 either way; a missing pointer says so on every message.
   HOOK_CMD="cat \"$POINTER\" 2>/dev/null || echo \"The A Skill: pointer file missing ($POINTER). Run /A.skill.repair.\""
-  if [ -n "$PY" ]; then HOOK_NOTE="$("$PY" "$SRC/templates/settings_hook.py" "$DEST/.claude/settings.json" "$([ "$ALWAYS_ON" = 1 ] && echo "$HOOK_CMD")" bash || echo "NOT added: settings.json could not be updated; add it by hand (SETUP.md)")"
-  else HOOK_NOTE="NOT added: no working Python (python3 or python) to merge settings.json; add it by hand (SETUP.md)"; fi
+  # The same call applies auto_permission_mode (settings.md) to Claude Code's default permission mode.
+  if [ -n "$PY" ]; then HOOK_OUT="$("$PY" "$SRC/templates/settings_hook.py" "$DEST/.claude/settings.json" "$([ "$ALWAYS_ON" = 1 ] && echo "$HOOK_CMD")" bash --auto "$SETTINGS_MD" "$AUTO_ANSWER" || echo "NOT added: settings.json could not be updated; add it by hand (SETUP.md)")"
+    HOOK_NOTE="$(echo "$HOOK_OUT" | sed -n 1p)"; AUTO_NOTE="$(echo "$HOOK_OUT" | sed -n 's/^AUTO: //p')"
+  else HOOK_NOTE="NOT added: no working Python (python3 or python) to merge settings.json; add it by hand (SETUP.md)"
+    AUTO_NOTE="not checked: no working Python"; fi
   [ "$ALWAYS_ON" = 1 ] || HOOK_NOTE="removed: always_on is off in $SETTINGS_MD ($HOOK_NOTE)"
   DETECTED="sh; Python: ${PY:-none}; hook shell: bash"
   # Projects that need /A.project.repair - only those are named; a healthy project is not mentioned.
@@ -128,6 +134,7 @@ echo "  On by default (auto mode every message): Claude Code hook $HOOK_NOTE"
 echo "  Detected: $DETECTED"
 [ "$GLOBAL" = 1 ] && echo "                                   Copilot: $([ "$ALWAYS_ON" = 1 ] && echo "$DEST/.copilot/instructions/a-skill.instructions.md" || echo "off (always_on: off)")"
 [ -z "${AGY_NOTE:-}" ] || echo "                                   Antigravity: $AGY_NOTE"
+[ -z "${AUTO_NOTE:-}" ] || echo "  Claude Code default permission mode (auto_permission_mode): $AUTO_NOTE"
 [ -n "$NEW_KEYS" ] && echo "  New settings added to $SETTINGS_MD with their defaults: $NEW_KEYS"
 echo
 if [ "$GLOBAL" = 1 ]; then

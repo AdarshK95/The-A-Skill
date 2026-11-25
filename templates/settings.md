@@ -5,6 +5,10 @@
 
 always_on: on             # on: every message without an /A.* command runs auto mode (a Claude Code hook, a Copilot instructions file, an Antigravity rule)
                           # off: only typed /A.* commands run the skill. Applied by the installer (/A.skill.update or /A.skill.repair)
+auto_permission_mode: on # on: the installer makes Claude Code start in auto mode (permissions.defaultMode "auto" in ~/.claude/settings.json)
+                          # when no mode is set; a mode you set yourself is changed only after you say yes, once
+                          # off: never touched; a mode the A Skill set is put back. Applied by the installer (/A.skill.update or /A.skill.repair)
+auto_permission_state: none   # written by the installer, not by you. none | set:<before> (the A Skill set auto; uninstall puts <before> back) | declined (you said no: never asked again)
 pages_server: session     # when the project pages' live server starts - off: only on /A.show | session: also whenever the agent writes
                           # login: also at Windows login (startup entry set up by /A.project.repair). A project's .a/project.md may override
 
