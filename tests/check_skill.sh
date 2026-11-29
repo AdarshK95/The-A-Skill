@@ -1,5 +1,5 @@
 #!/bin/bash
-# Guard for the lean A Skill. Bash and grep only (no Python, no Node).
+# Guard for The A Skill. Bash and grep only (no Python, no Node).
 # Run: bash tests/check_skill.sh [plugin-root]        exit 0 = pass, 1 = fail
 # Checks (these fail the run):
 #   1. every skills/*/SKILL.md has well-formed frontmatter: name equals the folder, a one-line description,

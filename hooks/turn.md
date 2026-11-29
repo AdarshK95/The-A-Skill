@@ -1,4 +1,4 @@
-A Skill (lean): Session rules apply.
+A Skill: Session rules apply.
 
 INTAKE — Before Any Tool Call:
 

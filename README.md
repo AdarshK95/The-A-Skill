@@ -1,4 +1,4 @@
-# The A Skill, lean
+# The A Skill
 
 Plan before you build, prove it is done, say what was not checked. A Claude Code plugin: one always-on rule file (`hooks/session.md`, 11,399 characters, about 2,850 tokens, once per session), a 2,520-character intake rule on every message, and ten commands plus the `docs` skill that the others read. The eleven skills are read on demand (about 72,000 characters in total, never all at once).
 
@@ -37,7 +37,7 @@ Not run here (the `claude` CLI is not on this shell's PATH). The current A Skill
 ## Folder structure
 
 ```text
-The-A-Skill-Lean\
+The-A-Skill\
 ├── README.md                  Overview: the ten commands, how to try the plugin, what each file is for.
 ├── .claude-plugin\
 │   └── plugin.json            Plugin manifest: name "a", description, version 0.1.0.
@@ -97,7 +97,7 @@ How each item operates: **always on** = injected by Claude Code without the agen
 
 | Path | What is inside | How it operates, when it loads, and how it helps the agent |
 | --- | --- | --- |
-| `The-A-Skill-Lean\` | The plugin root | Loaded as a plugin with `claude --plugin-dir`. The agent never reads the root as a whole, only the pieces below. |
+| `The-A-Skill\` | The plugin root | Loaded as a plugin with `claude --plugin-dir`. The agent never reads the root as a whole, only the pieces below. |
 | `├─ .claude-plugin\` | Plugin metadata folder | Read by Claude Code, not by the agent. |
 | `│  └─ plugin.json` | Name `a`, version 0.1.0, one-line description | **Never** enters the conversation. It makes the plugin known to Claude Code and gives the `/a:` prefix to the commands. |
 | `├─ hooks\` | What runs automatically | Run by Claude Code itself, not chosen by the agent. The only part that is always on. |
