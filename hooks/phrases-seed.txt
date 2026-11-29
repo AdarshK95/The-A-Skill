@@ -1,0 +1,82 @@
+# Candidate correction signals, one per line. A phrase is a signal, never proof: the agent decides whether it was really corrected.
+# Matching is by whole words, case-insensitive, code in the message is ignored. 'did not', 'didn't' and 'didnt' are the same; so are 'you are' and 'you're'.
+# A phrase that ends in * is a stem and matches any ending (hallucinat* finds hallucinating). The analysis adds phrases here; each new one must be two words or more
+# and must not fire on any ordinary prompt in phrases-negative.txt.
+i already told
+i already said
+i have told you
+i have said
+told you before
+said before
+for the nth time
+repeat myself
+repeating myself
+yet again
+read what i
+read my
+pay attention
+you forgot
+you missed
+you skipped
+you ignored
+keep doing
+keep making
+i did not ask
+i never asked
+i never said
+did i ask
+did i say
+not what i asked
+not what i meant
+not what i wanted
+not what i said
+you assumed
+you assume
+you guessed
+you misunderstood
+you misread
+you don't understand
+you did not understand
+you didn't understand
+you are wrong
+you made up
+making up
+you invented
+where did you get
+who told you
+you claimed
+you promised
+you are lying
+scope creep
+beyond what i asked
+more than i asked
+i only asked
+i just asked
+unrequested
+not requested
+you overdid
+as i said
+as i mentioned
+i explicitly asked
+i specifically asked
+that's not what
+you failed to follow
+you went beyond what
+not what i requested
+you didn't follow
+you are missing
+you are not understanding
+you have not understood
+you are not listening
+not listening
+did i only
+you misinterpret*
+over engineer*
+overengineer*
+tell you again
+told you again
+you hallucinat*
+you are hallucinat*
+you fabricat*
+you are fabricat*
+stop hallucinating

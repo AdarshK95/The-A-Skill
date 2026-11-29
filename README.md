@@ -1,0 +1,158 @@
+# The A Skill, lean
+
+Plan before you build, prove it is done, say what was not checked. A Claude Code plugin: one always-on rule file (`hooks/session.md`, 11,399 characters, about 2,850 tokens, once per session), a 2,520-character intake rule on every message, and ten commands plus the `docs` skill that the others read. The eleven skills are read on demand (about 72,000 characters in total, never all at once).
+
+| Command | Does |
+| --- | --- |
+| `/a:plan` | plan, with a Task / Guardrails / Done head, then stop for approval |
+| `/a:build` | approve the plan (this freezes its goal and Done lines), build it one checked step at a time, and end with its build review |
+| `/a:review` | fresh-context reviewer checks the plan, before approval |
+| `/a:build-review` | the last phase of the build, run every time by `/a:build`: complete as planned, tests done, Done met. You can also run it by hand |
+| `/a:verify` | you run it: checks the build followed the plan and your intent |
+| `/a:rootcause` | find the cause before planning a fix |
+| `/a:status` | list work, or continue one piece after `/clear` |
+| `/a:close` | confirm every check, take the lesson, close |
+
+
+A message with no command is routed by the rules in `hooks/session.md`: answer, small change, plan first, or find the cause.
+
+## Try it
+
+```
+claude --plugin-dir <path to this folder>
+```
+
+Not run here (the `claude` CLI is not on this shell's PATH). The current A Skill's hook in `~/.claude/settings.json` also fires; test where it is off.
+
+## Files
+
+- `hooks/session.md`: the rules, printed once at session start, clear and compact.
+- `hooks/turn.md`: the intake rule (split the asks, detect a task switch), printed on every message.
+- `hooks/context-gate.md`: the four context-gate texts: hints to you at 60, 80 and 90 percent, the hand-off order at 95 percent (the check is in `hooks/hooks.json`).
+- `hooks/hooks.json`: that hook, plus a one-line reminder on every message.
+- `skills/*/SKILL.md`: the ten commands and the `docs` skill (the records rules every skill reads first).
+- `templates/`: the files the skills create in your project: `.a/project.md`, and the records under `_docs/` (board, ledger, work file, constitution, decisions, deferred decisions, lessons, implementation log, API).
+- `tests/check_skill.sh`: checks every skill's frontmatter (including the documented 1,536-character description cap), pins the load-bearing sentences, and reports sizes (no size cap). Run it before every change.
+
+## Folder structure
+
+```text
+The-A-Skill-Lean\
+├── README.md                  Overview: the ten commands, how to try the plugin, what each file is for.
+├── .claude-plugin\
+│   └── plugin.json            Plugin manifest: name "a", description, version 0.1.0.
+├── hooks\
+│   ├── hooks.json             SessionStart prints session.md (startup, resume, clear, compact);
+│   │                          UserPromptSubmit prints turn.md on every message, and a second command
+│   │                          shows context hints at 60, 80 and 90 percent and an order at 95 percent. PostToolUse runs monitor.sh.
+│   │                          Bash only; on Windows it needs Git Bash.
+│   ├── session.md             The always-on rules, injected once per session.
+│   ├── turn.md                The intake rule, injected on every message.
+│   ├── context-gate.md        The four context-gate texts (60, 80, 90: hints to you; 95: order to the model).
+│   ├── monitor.md             The five monitor texts (scope, loop, cost 5, 10, 50 dollars).
+│   ├── monitor.sh             After every tool: warns once at more than 20 files changed, 5 identical calls in a row, and cost passing 5, 10 and 50 dollars.
+│   ├── statusline.sh          The status line (model, context used, cost); saves the figures the monitor and the context gate read.
+│   ├── statusline-shim.sh     The stable status line entry that settings.json points at; finds the current plugin folder.
+│   ├── start.sh               At session start: keeps the pointer current; one-line nudge if no status line; lists the open work files.
+│   ├── observe.sh             After every tool: the automatic tool log; starts the background analysis (20 calls, 5 minutes apart).
+│   ├── analyse.sh             The background analysis (Haiku, detached): writes instincts.md, analysed.md, phrases.txt; then deletes the log.
+│   ├── phrase.sh              On your message: a wide, growing list of correction phrases; reminds the agent to note; adds instincts.
+│   ├── instincts.sh           Before a tool: adds the instincts that fire on that tool.
+│   ├── learn-lib.sh           Shared helpers for the four learning hooks.
+│   ├── phrases-seed.txt       The 77 starting candidate phrases, copied to the learning folder once.
+│   ├── phrases-negative.txt   15 ordinary prompts that must never fire the phrase hook (a regression fixture).
+├── learning.ps1             You run it: shows the learning counts, switches learning on or off.
+├── skills\
+│   ├── docs\SKILL.md          a:docs: where the records live, the feature file's shape, how to read and when to write them; every skill that touches records reads it first.
+│   ├── prepare-clear\SKILL.md /a:prepare-clear, run only by you (suggested at 80 percent, followed at 95): brings the feature file up to date and marks it Waiting for next session, so the chat after /clear is offered it.
+│   ├── handoff\SKILL.md       /a:handoff, run only by you: the prepare-clear steps, then the path and a starter prompt for another session or person.
+│   ├── plan\
+│   │   └── SKILL.md           /a:plan. Work file, Task/Guardrails/Done head, steps, checks, stop for approval.
+│   ├── build\
+│   │   └── SKILL.md           /a:build. Your approval; freezes the plan; step by step, each step checked; runs the build review.
+│   ├── review\
+│   │   └── SKILL.md           /a:review. Fresh-context reviewer checks the plan before approval.
+│   ├── build-review\
+│   │   └── SKILL.md           /a:build-review. Last phase of the build: complete, tested, Done met.
+│   ├── verify\
+│   │   └── SKILL.md           /a:verify. You run it: the build followed the plan and your intent.
+│   ├── rootcause\
+│   │   └── SKILL.md           /a:rootcause. Finds the origin of a bug without changing code.
+│   ├── status\
+│   │   └── SKILL.md           /a:status. Lists work files, or reopens one after /clear.
+│   └── close\
+│       └── SKILL.md           /a:close. Confirms every check, records at most one lesson.
+├── templates\
+│   ├── project.md             Blank .a/project.md: name, docs folder, code_scope, check command, rules.
+│   ├── work.md                The feature file: the older A Skill's activity file and status header, plus the Plan head (Goal, Constraints, Done), Frozen, Waiting for next session and a last Current state section.
+│   ├── board.md, ledger.md    The older A Skill's board (without the Overview map and hand-off rows) and month ledger.
+│   └── constitution.md, decisions.md, deferred-decisions.md, lessons.md, implementation-log.md, api.md   The project records.
+└── tests\
+    └── check_skill.sh         Skill guard. Run: bash tests/check_skill.sh
+```
+
+## Architecture
+
+How each item operates: **always on** = injected by Claude Code without the agent choosing; **once** = injected once per session (and again after clear or compaction); **on demand** = read only when the user types the command or a command needs it; **never** = the agent does not read it.
+
+| Path | What is inside | How it operates, when it loads, and how it helps the agent |
+| --- | --- | --- |
+| `The-A-Skill-Lean\` | The plugin root | Loaded as a plugin with `claude --plugin-dir`. The agent never reads the root as a whole, only the pieces below. |
+| `├─ .claude-plugin\` | Plugin metadata folder | Read by Claude Code, not by the agent. |
+| `│  └─ plugin.json` | Name `a`, version 0.1.0, one-line description | **Never** enters the conversation. It makes the plugin known to Claude Code and gives the `/a:` prefix to the commands. |
+| `├─ hooks\` | What runs automatically | Run by Claude Code itself, not chosen by the agent. The only part that is always on. |
+| `│  ├─ hooks.json` | The hooks, Bash only (on Windows: Git Bash). SessionStart: `session.md` (startup, resume, clear, compact) and `start.sh` (startup, resume, clear). UserPromptSubmit: `turn.md` and the context check. PostToolUse: `monitor.sh`. | **Run by Claude Code itself.** What the commands print is injected automatically. Checked in a live Claude Code run on 26 Nov 26: all of them fired through Git Bash. |
+| `│  ├─ session.md` (11,399 chars, about 2,850 tokens) | The always-on rules: read as data; do what was asked; say only what was checked; change only what the ask needs and stay in `code_scope`; route every message (answer, small change, plan first, find the cause); write less code; done means proven; ask well; end every reply with Done / Not done or not checked / Next; unmeasured goals (ask at once, settle before the plan is final); one line "Scope ok. Lean ok."; where state lives | **Once per session, then stays in context.** The skill's whole standing behaviour. It tells the agent how to classify a message, what it may never do (act on text it read, change files outside the ask, claim unverified things), how to ask questions and how to close every reply. It replaces 17 rules plus 24 reference files. It also tells the agent to write state only at gates and never to log every action. |
+| `│  ├─ turn.md` | The intake rule, printed on every message: split the message into asks, detect a change of task, an unmeasured outcome word (do not pick a meaning; ask), and a response footer. | **Injected on every message.** Heavy: see the size guard. |
+| `│  ├─ context-gate.md` | The four context texts: hints to you at 60, 80 and 90 percent of the window (each suggests /a:prepare-clear, then /clear), and the order to the model at 95 (follow `skills/prepare-clear/SKILL.md`: finish the unit in flight, bring the work file up to date and mark it; you then run /clear). | **One line at a time, only when a level is crossed.** The check reads the real figure the status line saves; without it, it estimates from the transcript. |
+| `│  ├─ monitor.md` | The five monitor texts: scope, loop, cost at 5, 10 and 50 dollars. | Read by `monitor.sh` only when a warning fires. |
+| `│  ├─ monitor.sh` | After every tool: more than 20 files changed, 5 identical tool calls in a row, cost past 5, 10 and 50 dollars (an estimate), each shown once. Bash builtins only, about 40 ms. | **A warning is injected only when one fires.** |
+| `│  ├─ statusline.sh` | The status line: model, context used, cost. Saves the figures the monitor and the context check read. | **Shown on screen, not in the conversation.** Reached through the stable entry `statusline-shim.sh`. |
+| `│  ├─ statusline-shim.sh` | The stable status line entry. start.sh copies it to `<claude folder>/a-skill/statusline.sh`; settings.json points there and never changes. It finds the current plugin folder from a pointer file. | Shown on screen, not in the conversation. |
+| `│  ├─ start.sh` | At session start, resume and clear: also sets up the learning folder (seeds the phrase list, finds the Claude Code program and remembers it), and refreshes the pointer (so a plugin update needs no one to touch anything), says once in one line if the status line is not installed, and lists the open work files of the project (Status, Next), newest first, at most 5. Prints nothing when there is no open work. | **Injected once per start**, about 100 tokens per open work file. |
+| `│  ├─ observe.sh` | After every tool (about 40 ms): appends the tool name, input and output (cut to 1,000 characters; a call that may hold a secret is dropped) to a small log; at 20 logged calls and 5 minutes since the last run it starts `analyse.sh` detached. | **Nothing injected.** The log is deleted after each analysis, never archived. |
+| `│  ├─ analyse.sh` | Runs in the background, one at a time: a headless Claude Code run on Haiku (your own login) takes the raw failure incidents waiting in both scopes (only CONFIRMED causes become P blocks in `<docs>/lessons.md` or the global `patterns.md`; others go to needs-input), and from the correction incidents and the tool log keeps `instincts.md`, `analysed.md` and new phrases. The code moves each incident's State; a run that does not finish puts the stores back, and the third failure parks an incident at needs-input. About $0.003 to $0.01 a run. | **Nothing injected.** |
+| `│  ├─ phrase.sh` | On your message: looks for a candidate correction signal (77 phrases, whole words, code ignored; grown by the analysis under strict rules). A match adds one reminder (about 110 tokens): a signal is not proof; write a raw failure incident (turn.md item 7) only for an actual failure of the agent; when unsure, do not. Also adds instincts that fire on a message. | **Injected only when a phrase or an instinct matches.** |
+| `│  ├─ instincts.sh` | Before every tool: adds the instincts that fire on that tool (at most 6 lines, 700 characters); a wildcard instinct at most once every 10 calls. | **Injected only when an instinct matches.** |
+| `│  ├─ learn-lib.sh` | Helpers the learning hooks share. | Never injected. |
+| `│  ├─ phrases-seed.txt` | The 77 starting candidate phrases (a phrase ending in * is a stem). | Copied once to your learning folder. |
+| `│  ├─ phrases-negative.txt` | 15 ordinary coding prompts that must never fire the phrase hook; a phrase the analysis adds is blocked if it fires on one. Add lines freely. | Used by the analysis only. |
+| `├─ skills\prepare-clear\SKILL.md` | `/a:prepare-clear`, run only by you: finish the unit in flight, bring the work file up to date, check it reads well from its top and Current state, mark it `Waiting for next session: yes, <date time>`, reply "Ready to clear". | **On demand**: you run it (the 80 percent hint suggests it), or the 95 percent order sends the model to follow it. |
+| `├─ skills\handoff\SKILL.md` | `/a:handoff`, run only by you: the prepare-clear steps, then the path and `Continue <path>` for another session or person. | **On demand.** |
+| `├─ install-statusline.ps1` | PowerShell, run once by you after installing: writes the status line entry to your settings.json (backup first; never replaces a status line that is not ours without `-Force`; `-Remove` takes ours out), copies the stable entry, and uses Git's bash. Nothing needs doing again after a plugin update. | Not part of any session. |
+| `├─ learning.ps1` | PowerShell, run by you: shows the learning status (counts, last runs, whether the Claude Code program was found) and switches learning on or off. | Not part of any session. |
+| `├─ skills\` | The ten commands and the docs skill | Claude Code shows the agent a one-line listing per skill. The body is read **on demand**, when the user types the command or the description fits (`prepare-clear` and `handoff` set `disable-model-invocation: true`, so only the user starts them). |
+| `│  ├─ plan\SKILL.md` (12.7 KB) | `/a:plan`: read the touched code; create the work file; write the Plan head at the top (Goal, Constraints, Done, Open goals); review the plan when the triggers hold; settle each open goal with what the code showed before the plan is final; record answers under Clarifications; steps with a check each; for a first plan create `project.md`; show "Scope ok. Lean ok. Open goals: none."; ask only blocking questions; stop, and wait for you to type `/a:build` | **On demand.** Tells the agent to plan only and stop. Puts the ask, the guardrails and how the user will see it work at the top of every plan, and stops building before approval. |
+| `│  ├─ build\SKILL.md` (5.2 KB) | `/a:build`: typing it is your approval: stops if a goal is still open, otherwise freezes Goal, Constraints and Done; read Plan head and Plan only; per step reuse, change, run the check, add one Build log line; a step that would change Goal, Constraints or Done stops and asks, and an agreed change is a dated amendment; then the **build review** (part of the build; you can start it by hand). Verifying the plan and your intent is `/a:verify`, which you run. | **On demand.** Tells the agent to build in order, check each step and record one line per step. Keeps the record small and the checks real. |
+| `│  ├─ review\SKILL.md` (6.5 KB) | `/a:review`, **plan only**: runs when asked or when the plan changes 2+ production files, async code, a public interface or relies on something unverified; starts one fresh subagent with no chat history (Read, Grep, Glob only); checks that Goal, Constraints and Done fit, every step traces to the Goal, the plan fits the code, every Input is honoured; findings need evidence; each is FIX, CONTEST (with evidence) or ESCALATE; a finding may change Goal, Constraints or Done, with your yes, before the freeze | **On demand,** or when `/a:plan` finds its triggers hold. The only part that spawns another agent, so the only extra-cost mechanism, and it is gated. |
+| `│  ├─ build-review\SKILL.md` (8.8 KB) | `/a:build-review`: three expectations, checked against what the agent has already done (skip what is done, do what is missing, redo what was not to the expectation): the build matches the plan, the verification tests were done, the Done criteria are met. One line each under Build review | **Read by `/a:build` as its last step, every time,** and on demand if you run it. It adds only the reading of this 1 KB file. Models already check their own work; this nudges them to the expected result. |
+| `│  ├─ verify\SKILL.md` (2.8 KB) | `/a:verify`: you run it. Each approved step is in the Build log and nothing extra was built; the Goal, each Constraint, each Done line, each Instruction and each Clarifications answer is honoured, with evidence; uses the checks the build recorded; looks at what people see; writes one line each under Verify; checks, does not fix | **On demand,** only when you run it. Checks that the build followed the plan and your intent. It overlaps the build review only on intent, and not on the project checks or test quality. |
+| `│  ├─ rootcause\SKILL.md` (13.0 KB) | `/a:rootcause`: locate the symptom; trace backward to the origin; list what is not the cause; name a check that fails because of the cause; report CONFIRMED, LIKELY or HYPOTHESIS; do not plan a hypothesis | **On demand** (also named by the routing rule for "something broken"). Changes no code. Stops fixes at the symptom. |
+| `│  ├─ status\SKILL.md` (1.2 KB) | `/a:status`: with no number, read the board's In progress and Planned; with a number or file, read that work file's header, Contents, Plan head and Current state, check the files still match, continue at the right stage | **On demand,** or "go" after `/clear`. Tells the agent to read state from files, never memory. Lets a fresh chat resume without re-reading everything. |
+| `│  └─ close\SKILL.md` (2.0 KB) | `/a:close`: check every Done item has a result and no Blocker is open; ask the lesson question once (nothing, a check, a rule, or a lesson with a retire condition); set Status closed; one-line result | **On demand.** Closes only when everything is proven, and writes a lesson only when it earns its place. |
+| `├─ templates\` | Small fill-in files | **On demand,** not read until a command needs one. |
+| `│  ├─ work.md` | The feature file: the older A Skill's status header (Feature, Area, Work item, Session, Type, Mode, Phase, Tier, Scope check, Lean check, Build review, Pointer, Last done, Next, Opened, Updated, Continues) plus Frozen and Waiting for next session; Contents; the Plan head; the older sections (User summary, Instructions, Clarifications, Context, Report, Items, Findings, Decisions, Build findings, Changes, Realign, Verification with Owner checks, Build review, Links, Event log; empty sections left out); Plan head adds Non-goals and Assumptions; the header is the only live status; Current state last | Pulled by `/a:plan` into `_docs/activity/<yyyy>-<mm>/<yyyy>-<mm>-<dd>/<nn>-<slug>.md`. A later chat reads the header, Contents, Plan head, User summary top and Current state. |
+| `│  └─ project.md` | The project file shape: name, `docs` (records folder, default `_docs`), `code_scope`, `check` command, rules | Pulled by the first `/a:plan` in a project. Gives the agent the scope wall and the test command, listed under Guardrails for your approval. |
+| `├─ tests\` | Developer tooling | **Never** read by the agent. |
+| `│  └─ check_skill.sh` | Skill guard: every skill's frontmatter is well formed and within the documented 1,536-character description cap; the load-bearing sentences are pinned (hard stop, never-cut list, the five invariant names, missing evidence is never a Pass); sizes are reported, with no size cap | You run it, not the agent. It changes nothing. A removed pinned sentence makes it fail. |
+| `└─ README.md` | The command list and how to try it | **Never** read by the agent. For you. |
+
+### What the skill creates in your project (not in this folder)
+
+| Path in your project | Created by | What it holds and how it operates |
+| --- | --- | --- |
+| `.a\project.md` | first `/a:plan` | Records folder, scope wall, check command, standing rules. Read once at the start of a plan. |
+| `_docs\board.md` | first `/a:plan` | Every work: In progress, Planned, Finished, Deferred, To do. Read by `/a:status`. |
+| `_docs\activity\<yyyy>-<mm>\_ledger.md` | each `/a:plan` | One row per work file that month; status edited in place. |
+| `_docs\activity\<yyyy>-<mm>\<yyyy>-<mm>-<dd>\<nn>-<slug>.md` | each `/a:plan` | One file per piece of work. Ends with Current state, which a new chat continues from. Written at gates only. |
+| `_docs\constitution.md` | first `/a:plan` | Your standing rules. Read whole at the start of a plan. |
+| `_docs\decisions.md`, `deferred-decisions.md`, `lessons.md` | first `/a:plan` | Append-only. Searched, never read whole. |
+| `_docs\implementation-log.md`, `api.md` | first `/a:plan` | Written by `/a:close`. |
+
+### The whole flow
+
+1. **Session starts:** `session.md` is injected once, and every later message gets `turn.md`.
+2. **A message arrives:** the agent says its route in one line (answer, small change, plan first, or find the cause).
+3. **The user types a command:** only that skill's body (about 1 KB) is read.
+4. **Every reply:** ends with three lines: Done, Not done or not checked, Next.
+5. **After `/clear`:** `session.md` is injected again, and "Continue <work file path>" or `/a:status <number>` resumes from the work file's header, Plan head and Current state.
