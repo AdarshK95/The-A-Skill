@@ -13,6 +13,21 @@ Plan before you build, prove it is done, say what was not checked. A Claude Code
 | `/a:status` | list work, or continue one piece after `/clear` |
 | `/a:close` | confirm every check, take the lesson, close |
 
+### Whole-project review (one dormant skill: runs only when you type it, read-only)
+
+`/a:rootcause-leave-no-stone-unturned [path ...] [--focus "<issue>"] [--only defects|simplify] [--exclude <regex>] [--depth S|M|L|XL] [--resume] [--auto] [--emit-docs] [--out <dir>]`
+
+Aim it so it does not run on the whole project: give one or more folders (`src/billing`), say what you are chasing (`--focus "refunds are applied twice"`), or both. Folders limit what is mapped, carded and hunted; the focus ranks the components that mention it first, tells every finder to look at it first, and adds an "Answer to your focus" section to the report. `--only simplify` skips the defect hunt, `--only defects` skips the simplification pass.
+
+| Phase | Does | Why it helps |
+| --- | --- | --- |
+| 1 Map | Scripts (no model tokens) list files, hotspots and import edges and rank components by risk; writes a 60-line project card; proposes scope and cost, then **stops** (`--auto` skips; `--resume` continues). | You see what the project is and where the risk is before any money is spent. |
+| 2 Cards | A 40-line card only for the riskiest components, each ending in the 3 to 6 checks that matter; cards are compared with each other and the map. Unchanged components reuse their card. | Documents are working memory, written where they pay off; mismatches between parts surface here. |
+| 3 Hunt | Blind finders work from each card's checks; maintainability findings come as themes (bloat, duplication, dead weight, over-engineering, inconsistent patterns). | Looks for bugs with context instead of file by file. |
+| 4 Verify and report | A fresh verifier tries to refute every finding; dedup by root cause; one report, every Critical and High finding plus at most 10 others and 5 themes, coverage first; tree check proves nothing changed. **Hard stop.** | Few findings, each with evidence; simplification as a sized, ordered roadmap. |
+| 5 Emit docs | Only with `--emit-docs`: readable project and component references written from the cards. | Full reference documents when you want them, not by default. |
+
+Writes only under `_docs/review/` (or `--out <dir>`); fixes nothing. Details: `skills/rootcause-leave-no-stone-unturned/`.
 
 A message with no command is routed by the rules in `hooks/session.md`: answer, small change, plan first, or find the cause.
 
@@ -32,6 +47,7 @@ Not run here (the `claude` CLI is not on this shell's PATH). The current A Skill
 - `hooks/hooks.json`: that hook, plus a one-line reminder on every message.
 - `skills/*/SKILL.md`: the ten commands and the `docs` skill (the records rules every skill reads first).
 - `templates/`: the files the skills create in your project: `.a/project.md`, and the records under `_docs/` (board, ledger, work file, constitution, decisions, deferred decisions, lessons, implementation log, API).
+- `skills/rootcause-leave-no-stone-unturned*/`: the whole-project review (SKILL.md, `phases/`, `scripts/` map.sh and tree-guard.sh, `rubric.md`); `templates/review-card.md` and `templates/review-report.md`.
 - `tests/check_skill.sh`: checks every skill's frontmatter (including the documented 1,536-character description cap), pins the load-bearing sentences, and reports sizes (no size cap). Run it before every change.
 
 ## Folder structure

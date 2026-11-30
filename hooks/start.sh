@@ -48,7 +48,7 @@ case "$sc" in *'"statusLine"'*) ;; *) msg="the status line (context and cost on 
 #    with none prepared, the 3 changed most recently, for the user to choose. The one work file marked
 #    "Waiting for next session: yes, <yyyy-mm-dd hh:mm>" by /a:prepare-clear (the latest mark wins),
 #    whose Current state is injected so the new session can offer to continue it
-ctx=""; n=0; best=""; bts=""; btitle=""; bstate=""; bres=""; ofiles=(); olines=()
+ctx=""; n=0; best=""; bts=""; btitle=""; bphase=""; bnext=""; bstate=""; bres=""; ofiles=(); olines=(); ntitle=""; nphase=""
 resume_for() {
   case "$1" in
     Start*|Read*|Evaluate*|Clarify*) REPLY="/a:plan: read $root/skills/plan/SKILL.md first and follow it (the plan is still being written)";;
@@ -86,9 +86,10 @@ if [ -d "$w" ]; then
     done < "$f"
     case "$phase" in Closed*|"") continue;; esac
     case "$wait" in
-      "yes, "*) ts=${wait#yes, }; if [ -z "$best" ] || [[ "$ts" > "$bts" ]]; then best=$f; bts=$ts; btitle=$title; bstate=$st; resume_for "$phase"; bres="Phase ${phase%% *}: on the user's yes, continue with $REPLY"; fi;;
+      "yes, "*) ts=${wait#yes, }; if [ -z "$best" ] || [[ "$ts" > "$bts" ]]; then best=$f; bts=$ts; btitle=$title; bphase=${phase%% *}; bnext=$next; bstate=$st; resume_for "$phase"; bres="Phase ${phase%% *}: on the user's yes, continue with $REPLY"; fi;;
     esac
     resume_for "$phase"
+    [ -z "$ntitle" ] && { ntitle=$title; nphase=${phase%% *}; }
     ofiles+=("$f"); olines+=("- ${f#"$pd/"}: ${title:0:80} | Phase: ${phase:0:60} | Pointer: ${ptr:0:80} | Next: ${next:0:120} | Continue with: $REPLY")
   done
 fi
@@ -111,8 +112,10 @@ elif [ "$n" -gt 0 ]; then
   lhead="A Skill: no work was prepared for this session (/a:prepare-clear was not run). The open work changed most recently is below, numbered from the most recently changed. In your first reply, list these in this order with these numbers and ask the user which one to continue, or whether to start something new. Do not pick one yourself. On the user's choice, read its header and Contents, the Plan head and Current state, and check its Current state against the files, because it may be out of date."
 fi
 
-um=""; [ "$n" -gt 0 ] && um="A Skill: $n open work file(s) in this project."
-[ -n "$best" ] && um="$um A Skill: ready to continue: ${btitle:0:80}."
+# the line the USER sees on screen (systemMessage): says what is open and exactly what to type, so a cleared chat is never silent
+um=""
+if [ -n "$best" ]; then um="A Skill: ready to continue: ${btitle:0:80} (Phase $bphase). Next: ${bnext:0:100}. Type /a:status to pick it up."
+elif [ "$n" -gt 0 ]; then um="A Skill: $n open work file(s); newest: ${ntitle:0:80} (Phase $nphase). Type /a:status to choose one to continue."; fi
 [ -n "$msg" ] && um="$um A Skill: $msg"
 [ -n "$lmsg" ] && um="$um A Skill: $lmsg"
 add=""

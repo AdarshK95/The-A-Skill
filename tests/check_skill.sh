@@ -31,6 +31,26 @@ for f in "$root"/skills/*/SKILL.md; do
   [ "$n" -le 1536 ] || bad "$rel: description (+ when_to_use) is $n characters, over the documented 1,536 cap"
 done
 
+# ---- 1b. the whole-project review skill is dormant: user-typed only, never model-invoked, one skill with internal phases
+rv="$root/skills/rootcause-leave-no-stone-unturned"
+if [ -d "$rv" ]; then
+  f="$rv/SKILL.md"; rel="skills/rootcause-leave-no-stone-unturned/SKILL.md"
+  sed -n '2,12p' "$f" | grep -qx 'disable-model-invocation: true' || bad "$rel: disable-model-invocation: true is missing (the review skill must stay dormant)"
+  grep -qF 'Never run unless the user typed this command.' "$f" || bad "$rel: dormancy sentence missing"
+  grep -qF 'Every run ends in a hard stop; never fix, plan or build' "$f" || bad "$rel: hard-stop sentence missing"
+  grep -qF 'Read-only on the project' "$f" || bad "$rel: read-only rule missing"
+  for p in 1-map 2-cards 3-hunt 4-verify-report 5-emit-docs; do
+    [ -f "$rv/phases/$p.md" ] || bad "skills/rootcause-leave-no-stone-unturned/phases/$p.md is missing"
+    grep -qF "$p.md" "$f" || bad "$rel does not point to phases/$p.md"
+  done
+  for r in rubric.md scripts/map.sh scripts/tree-guard.sh; do [ -f "$rv/$r" ] || bad "skills/rootcause-leave-no-stone-unturned/$r is missing"; done
+  for t in review-card review-report; do [ -f "$root/templates/$t.md" ] || bad "templates/$t.md is missing"; done
+fi
+for f in "$root"/skills/*/SKILL.md "$root"/hooks/*.md "$root"/hooks/hooks.json; do
+  case "$f" in */rootcause-leave-no-stone-unturned/*) continue;; esac
+  grep -qF 'Skill(rootcause-leave-no-stone-unturned' "$f" 2>/dev/null && bad "$f invokes the review skill (it runs only when the user types it)"
+done
+
 # ---- 2. pinned sentences: file|exact text (fixed string)
 pins=$(cat <<'PINS'
 hooks/session.md|Every skill ends in a hard stop.
