@@ -11,6 +11,7 @@ Plan before you build, prove it is done, say what was not checked. A Claude Code
 | `/a:verify` | you run it: checks the build followed the plan and your intent |
 | `/a:rootcause` | find the cause before planning a fix |
 | `/a:status` | list work, or continue one piece after `/clear` |
+| `/a:skill-update` | check whether a newer release of The A Skill exists and, only on your yes, update the plugin (never your project) |
 | `/a:close` | confirm every check, take the lesson, close |
 
 ### Whole-project review (one dormant skill: runs only when you type it, read-only)
