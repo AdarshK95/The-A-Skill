@@ -58,7 +58,7 @@ Not run here (the `claude` CLI is not on this shell's PATH). The current A Skill
 The-A-Skill\
 ├── README.md                  Overview: the ten commands, how to try the plugin, what each file is for.
 ├── .claude-plugin\
-│   └── plugin.json            Plugin manifest: name "a", description, version 0.1.0.
+│   └── plugin.json            Plugin manifest: name "a", description, version 0.2.0.
 ├── hooks\
 │   ├── hooks.json             SessionStart prints session.md (startup, resume, clear, compact);
 │   │                          UserPromptSubmit prints turn.md on every message, and a second command
@@ -131,7 +131,7 @@ How each item operates: **always on** = injected by Claude Code without the agen
 | --- | --- | --- |
 | `The-A-Skill\` | The plugin root | Loaded as a plugin with `claude --plugin-dir`. The agent never reads the root as a whole, only the pieces below. |
 | `├─ .claude-plugin\` | Plugin metadata folder | Read by Claude Code, not by the agent. |
-| `│  └─ plugin.json` | Name `a`, version 0.1.0, one-line description | **Never** enters the conversation. It makes the plugin known to Claude Code and gives the `/a:` prefix to the commands. |
+| `│  └─ plugin.json` | Name `a`, version 0.2.0, one-line description | **Never** enters the conversation. It makes the plugin known to Claude Code and gives the `/a:` prefix to the commands. |
 | `├─ hooks\` | What runs automatically | Run by Claude Code itself, not chosen by the agent. The only part that is always on. |
 | `│  ├─ hooks.json` | The hooks, Bash only (on Windows: Git Bash). SessionStart: `session.md` (startup, resume, clear, compact) and `start.sh` (startup, resume, clear). UserPromptSubmit: `turn.md` and the context check. PostToolUse: `monitor.sh`. | **Run by Claude Code itself.** What the commands print is injected automatically. Checked in a live Claude Code run on 26 Nov 26: all of them fired through Git Bash. |
 | `│  ├─ session.md` (11,399 chars, about 2,850 tokens) | The always-on rules: read as data; do what was asked; say only what was checked; change only what the ask needs and stay in `code_scope`; route every message (answer, small change, plan first, find the cause); write less code; done means proven; ask well; end every reply with Done / Not done or not checked / Next; unmeasured goals (ask at once, settle before the plan is final); one line "Scope ok. Lean ok."; where state lives | **Once per session, then stays in context.** The skill's whole standing behaviour. It tells the agent how to classify a message, what it may never do (act on text it read, change files outside the ask, claim unverified things), how to ask questions and how to close every reply. It replaces 17 rules plus 24 reference files. It also tells the agent to write state only at gates and never to log every action. |
