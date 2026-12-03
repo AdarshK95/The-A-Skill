@@ -1,0 +1,36 @@
+=== fire orchestration voice dump
+I need to build an orchestration automation system wherein currently the agents are manually programmed or hardcoded so that they can be orchestrated. I don't want to remove the complete hard coding, and I want to enable automatic inclusion of agents into orchestration. Similarly in the agent store, how we control who can see the agent in the same page we will add one more column called as orchestration and there I will simply click on Enable or Disabled and whatever agent is enabled for orchestration, it will automatically go to the orchestration and agent will be able to call that automatically, whichever is disabled, it will not be sent to the agent so that it will never be called. This seems a simple task, but it is a little bit complicated because this also involves the user role also who can see the agent how they will be seeing this agent, etcetera that also needs to be taken care in this so that agent enabled for orchestration is the very, very base on top of that you have several filters whether this person has the role required for this agent or not if that agent is visible to him then only it can be shown to him if that person doesn't have the agent shown to him then it will not be called by that agent. So in this case it will be user role based agent filtering also so this has two level of implementation one is the central R back monitoring or back checking system and I think this should be done at the time of every login every time a user logs in all of this check should be done by Meda in the backend and if this check hasn't completed if it is running, the user message should be queued for that period until this is completed and then you cache that information for the user and we directly use that information from next time so that we don't have to do this evaluation again. This is just a rough idea I want you to build on this
+=== fire prompt-master request (voice, few full stops)
+In the skill, we need to have automatic detection when the user is dumping huge data which is having multiple items in the same request, and if this is a complex task which is involving multiple items. So I was recently going through a video where a person told that there is something called as a prompt master skill which is basically it takes the user's intent or user's data creates a proper prompt out of it which can be given to the agent so I need your help to put this feature into the skill
+=== fire short but layered (below size)
+add the orchestration column to the agent store, also filter the planner by user role, on top of that cache it per user and also refresh the cache on role change
+=== fire typed list below size
+- add the column
+- hide disabled agents
+- cache per user
+=== fire several questions
+which table holds roles? where is the planner built? does the cache expire?
+=== quiet one-line fix
+fix the null check in auth.py
+=== quiet go
+go
+=== quiet confirmation
+yes, use the defaults for all four
+=== quiet one join
+rename foo to bar in utils.py and also update the tests
+=== quiet command with a dump
+/a:plan add the orchestration column, also filter by role, also cache per user, also refresh on change, also queue messages, also recheck at call time
+=== quiet user skips it
+skip breakdown: add the column, also filter by role, also cache per user, also refresh on change
+=== quiet pasted log with one question
+why does this fail?
+```
+Traceback (most recent call last):
+  File "app.py", line 12, in <module>
+    main()
+  File "app.py", line 8, in main
+    run(config, also, maybe, etcetera, basically, plus, similarly, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also, also
+KeyError: 'x'
+```
+=== quiet medium single ask
+Can you change the default timeout in config/settings.py from 30 to 60 seconds and make sure the existing test for the timeout still passes.

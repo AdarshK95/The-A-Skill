@@ -17,6 +17,14 @@ _Maintained by the A Skill (`/a:*`). Features are numbered sequentially and neve
 
 ### Area: General
 
+### 2 · Contents block for code files, kept by hooks · feature · Clarify · pointer 2.1 › 0/15 · updated 03 Dec 26, 01:27 PM · 2026-12/2026-12-03/01-contents-block-for-code-files.md
+| # | Item | Type | Phase | Step | Status | Next |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2.1 | The generator (hooks/contents.sh) | build | Start | 0/5 | planned | after approval |
+| 2.2 | The hooks (Stop and Read) | build | Start | 0/4 | planned | after 2.1 |
+| 2.3 | The cheap-model repair | build | Start | 0/4 | planned | after 2.2 |
+| 2.4 | Tests and docs | build | Start | 0/2 | planned | after 2.3 |
+
 ## Finished
 
 | Area | # | Feature | Type | Tier | Closed | One-line result | File |
@@ -36,3 +44,4 @@ _Maintained by the A Skill (`/a:*`). Features are numbered sequentially and neve
 ## Log
 
 - 30 Nov 26, 01:30 AM · board created with feature 1.
+- 03 Dec 26, 01:27 PM · feature 2 planned (Clarify): contents block for code files.

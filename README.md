@@ -4,6 +4,7 @@ Plan before you build, prove it is done, say what was not checked. A Claude Code
 
 | Command | Does |
 | --- | --- |
+| `/a:breakdown` | split a big or messy (typed or dictated) request into its goal, numbered requirements in build order, assumptions and questions with defaults, then stop for you to confirm. Started by the breakdown hook (size or pattern, no model call) or by you. Always opens with one line you can stop on: what it is (new, continuation, subtask, side task), "1 major task and N sub-tasks", and how it read your words |
 | `/a:plan` | plan, with a Task / Guardrails / Done head, then stop for approval |
 | `/a:build` | approve the plan (this freezes its goal and Done lines), build it one checked step at a time, and end with its build review |
 | `/a:review` | fresh-context reviewer checks the plan, before approval |
@@ -73,7 +74,17 @@ The-A-Skill\
 │   ├── start.sh               At session start: keeps the pointer current; one-line nudge if no status line; lists the open work files.
 │   ├── observe.sh             After every tool: the automatic tool log; starts the background analysis (20 calls, 5 minutes apart).
 │   ├── analyse.sh             The background analysis (Haiku, detached): writes instincts.md, analysed.md, phrases.txt; then deletes the log.
+│   ├── turnend.sh             At the end of every reply (Stop): one line for you, no model tokens: "cost $40.12 + $0.31 est. · context 21% = 209k (+12k) of 1000k".
+│   │                          Nothing is estimated or assumed: tokens come from the last response's usage in the transcript; percent, window size and
+│   │                          cost only from the status line's saved figures (/tmp/a-skill-status-<session>); a missing figure prints n/a and why.
+│   │                          Tested by tests/turnend-fixtures.sh.
 │   ├── phrase.sh              On your message: a wide, growing list of correction phrases; reminds the agent to note; adds instincts.
+│   ├── breakdown.sh           On your message, no model call: any one of size (120+ words), a 45+ word sentence, a 3+ item list,
+│   │                          3+ "also"-style joins, 3+ questions or 2+ thinking-aloud markers fires it. It tells the agent to print one
+│   │                          first line ("1 new major task and N sub-tasks. Read as: <what it took your words to mean>") and names the
+│   │                          open work as a reference only (your new message wins). A short message soon after is the answer and does
+│   │                          not fire again. Code blocks ignored; slash commands and "skip breakdown" never fire it. Every message adds a
+│   │                          numbers-only line (no prompt text) to <claude folder>/a-skill/learning/breakdown.log. Tested by tests/breakdown-fixtures.sh.
 │   ├── instincts.sh           Before a tool: adds the instincts that fire on that tool.
 │   ├── learn-lib.sh           Shared helpers for the four learning hooks.
 │   ├── phrases-seed.txt       The 77 starting candidate phrases, copied to the learning folder once.
@@ -83,6 +94,8 @@ The-A-Skill\
 │   ├── docs\SKILL.md          a:docs: where the records live, the feature file's shape, how to read and when to write them; every skill that touches records reads it first.
 │   ├── prepare-clear\SKILL.md /a:prepare-clear, run only by you (suggested at 80 percent, followed at 95): brings the feature file up to date and marks it Waiting for next session, so the chat after /clear is offered it.
 │   ├── handoff\SKILL.md       /a:handoff, run only by you: the prepare-clear steps, then the path and a starter prompt for another session or person.
+│   ├── breakdown\
+│   │   └── SKILL.md           /a:breakdown. Goal, R1..Rn with Needs, assumptions, up to 4 questions with defaults; stops for your yes.
 │   ├── plan\
 │   │   └── SKILL.md           /a:plan. Work file, Task/Guardrails/Done head, steps, checks, stop for approval.
 │   ├── build\
@@ -105,7 +118,9 @@ The-A-Skill\
 │   ├── board.md, ledger.md    The older A Skill's board (without the Overview map and hand-off rows) and month ledger.
 │   └── constitution.md, decisions.md, deferred-decisions.md, lessons.md, implementation-log.md, api.md   The project records.
 └── tests\
-    └── check_skill.sh         Skill guard. Run: bash tests/check_skill.sh
+    ├── check_skill.sh         Skill guard. Run: bash tests/check_skill.sh
+    ├── breakdown-fixtures.sh  Runs the breakdown hook on sample prompts. Run: bash tests/breakdown-fixtures.sh
+    └── breakdown-fixtures.txt The samples: which must fire, which must stay quiet.
 ```
 
 ## Architecture

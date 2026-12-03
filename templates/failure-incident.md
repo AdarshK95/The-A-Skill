@@ -2,6 +2,7 @@
 ID: F-<yyyymmdd>-<nn>
 Scope: <project | global>
 Stage: <rootcause | review | build-review | verify | correction>
+Trigger: <user | model>
 Area: <area>
 Work: <feature file> › <item or step>
 State: pending

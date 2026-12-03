@@ -114,10 +114,10 @@ fi
 
 # the line the USER sees on screen (systemMessage): says what is open and exactly what to type, so a cleared chat is never silent
 um=""
-if [ -n "$best" ]; then um="A Skill: ready to continue: ${btitle:0:80} (Phase $bphase). Next: ${bnext:0:100}. Type /a:status to pick it up."
-elif [ "$n" -gt 0 ]; then um="A Skill: $n open work file(s); newest: ${ntitle:0:80} (Phase $nphase). Type /a:status to choose one to continue."; fi
-[ -n "$msg" ] && um="$um A Skill: $msg"
-[ -n "$lmsg" ] && um="$um A Skill: $lmsg"
+if [ -n "$best" ]; then um="The A Skill: ready to continue: ${btitle:0:80} (Phase $bphase). Next: ${bnext:0:100}. Type /a:status to pick it up."
+elif [ "$n" -gt 0 ]; then um="The A Skill: $n open work file(s); newest: ${ntitle:0:80} (Phase $nphase). Type /a:status to choose one to continue."; fi
+[ -n "$msg" ] && um="$um The A Skill: $msg"
+[ -n "$lmsg" ] && um="$um The A Skill: $lmsg"
 add=""
 [ -n "$linst" ] && add="A Skill instincts:"$'\n'"$linst"
 [ -n "$ctx" ] && add="$add"$'\n'"$lhead"$'\n'"$ctx"

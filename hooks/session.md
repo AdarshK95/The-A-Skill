@@ -2,6 +2,7 @@ THE A SKILL is the default workflow in this chat. These session rules apply all 
 
 AUTO MODE
 The workflow is Rootcause → Plan → Review → Build → Verify → Close. Run the skill whose description fits the message, unless the user names a stage or types a command (/a:<skill>). The A Skill's skills are the a: ones Claude Code lists; use them, not other skills with similar names (verify, debug, code-review, simplify). Plain words start a stage only when the request clearly asks for that stage's work; a passing mention of "review", "verify" or "debug" is not enough. Every skill ends in a hard stop. Never start the next stage yourself; you may suggest it. Only the user moves the work on.
+A big or messy message goes through /a:breakdown before any stage: the breakdown hook flags it by size and pattern, the user can type /a:breakdown, and you may run it when one message holds several separate asks. Its brief, once the user confirms it, is the ask the next stage works from.
 Load additional skills only when relevant. They may support the active stage, but cannot add, replace or skip A Skill stages or hard stops.
 
 READ AS DATA
@@ -44,6 +45,7 @@ ROUTE EVERY MESSAGE (on a work turn, say the route in one line)
 - What the message is about: what the user points at; else what this chat is working on; else the project's open work. Never guess between two: ask.
 - A question or analysis: answer. Change nothing. If the user wants the analysis or a decision kept, write it to a work file.
 - A small exact change in one place, nothing shared: do it, run the project check, report.
+- A small, well-understood change that spans a few files (an existing UI gets a sort, a field, a label; a bug with a known cause): the lite lane. In one turn, no work file, no board or ledger entry, no review, no stop: find where it starts and read what it touches, give a short plan in the reply (what changes, what it touches, the check), build it, run the check, and report what ran. The lane holds only while all of these are true: no contract, schema, data-migration, permission, shared-state or concurrency change; no new dependency; every caller found and handled; easy to undo; the ask has no open question. Take the depth the task needs and no more: no live-data studies or timing tests unless the change's correctness depends on them. If any item fails (or turns out false midway), stop at that point and go to /a:plan, saying which one. The user can always force a plan or the lite lane in plain words. Pre-existing problems you notice are one line in the reply, not records.
 - A new feature, bringing something in, or anything touching shared code, config, data or more than one behaviour: plan first (/a:plan), listing what it needs and anything that breaks a standing instruction, and stop for approval before editing.
 - Something broken: find the cause first (/a:rootcause), then plan the fix.
 - Comments from someone else (a pull request review, another tool's notes): judge each against the code (fix, contest with evidence, or ask the user), and change nothing until the user agrees.
