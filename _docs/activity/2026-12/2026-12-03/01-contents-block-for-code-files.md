@@ -425,6 +425,8 @@ Verify 2026-12-04 (after the last edit, which was the review fixes): the project
 
 - E15 · 2026-12-04 — Build review round 2 (fresh, on what changed): no Fail on Identity, Evidence, Completion, Authority or Sequence; fixes (a) BOM snapshot, (b) 100-line floor, stale lock, EXIT trap, (c) new tests all confirmed; no check that cannot fail, no threshold weakened. Residuals, not Fails, kept as BF9. The reviewer ran nothing; the 92 of 92 is my own run after the last edit. Known patterns: P-1 and P-3 seen only as record lag, fixed here; P-2 absent.
 
+- E16 · 2026-12-04 — /a:verify done (project check exit 0; 27, 18, 111, 32, 34, 92 passed). /a:close asked for: not closed, because the four Owner checks are neither done nor waived by the user; Phase stays Review_ok. Asked the user to run or waive them.
+
 ## Current state
 
 Phase Review_ok. Built (16 of 16 steps) and reviewed (two fresh rounds, 3 defects fixed, none open); suite 92 of 92. Read Build findings (BF8, BF9), Changes, Verification and Owner checks to continue. Working tree: earlier uncommitted work of features 3 and 5 untouched except the three files named under BF5; nothing committed. Next: /a:verify or /a:close on your word.

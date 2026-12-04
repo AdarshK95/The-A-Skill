@@ -21,6 +21,11 @@ _Maintained by the A Skill (`/a:*`). Features are numbered sequentially and neve
 | 2.3 | The cheap-model repair | build | Review_ok | 4/4 | built, reviewed | /a:verify |
 | 2.4 | Tests and docs | build | Review_ok | 2/2 | built, reviewed | /a:verify |
 
+### 8 · Make the lean skill the main A skill, keep the old one as a backup · change · Implement · pointer 8.1 › 1/8 · updated 04 Dec 26, 01:39 PM · 2026-12/2026-12-04/02-promote-lean-to-main.md
+| # | Item | Type | Phase | Step | Status | Next |
+| --- | --- | --- | --- | --- | --- | --- |
+| 8.1 | Promote the new skill to main and clean up | change | Implement | 1/8 | in progress | step 1: commit the lean working tree |
+
 ## Planned
 
 ### Area: General
@@ -29,6 +34,7 @@ _Maintained by the A Skill (`/a:*`). Features are numbered sequentially and neve
 
 | Area | # | Feature | Type | Tier | Closed | One-line result | File |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| General | 7 | Remove the skill-contract hook | change | M | 04 Dec 26 | The skill-contract hook is gone: no Stop is blocked by it and no turn continues on its own because of it; the guard and the scope check are unchanged, .a/project.md still always asks. | 2026-12/2026-12-04/01-remove-skill-contract-hook.md |
 | General | 5 | Destructive-command guard, code_scope check and skill contracts | feature | L | 04 Dec 26 | Three hooks, each printing a line when it acts: the guard asks before destructive Bash, PowerShell and Monitor commands; the scope check asks before edits outside code_scope and always for .a/project.md; the contracts block a stage that skipped its required output once per turn, per contract, allow this turn or allow always; live checks waived | 2026-12/2026-12-03/04-guard-scope-and-skill-contracts.md |
 | General | 3 | Skill lessons from the Cognee comparison | feature | L | 03 Dec 26 | Seven changes to the A Skill: fix first behind a gate, split into Items of one plan, stale facts closed, neighbour read first, one failure pattern, own evidence first, two status lines, plus three rules from the ML report (no silent deviation, checks stop at the plan, a real cause) | 2026-12/2026-12-03/02-skill-lessons-from-cognee-comparison.md |
 | General | 6 | New phase flow after the build review: Review_ok or pending_realign | change | L | 03 Dec 26 | After a build review the work reads Review_ok (clean) or pending_realign (waits for your yes, then build); verify and close run from Review_ok only | 2026-12/2026-12-03/05-phase-flow-review-ok-pending-realign.md |
@@ -58,3 +64,4 @@ _Maintained by the A Skill (`/a:*`). Features are numbered sequentially and neve
 - 03 Dec 26, 09:45 PM · feature 6 closed: new phase flow (Review_ok, pending_realign); Owner check waived by the user.
 - 03 Dec 26, 10:00 PM · feature 3 closed (Owner checks waived by the user); three failure patterns written to lessons.md.
 - 04 Dec 26, 10:37 AM · feature 5 closed: guard, code_scope check and skill contracts (live checks waived).
+- 04 Dec 26, 12:10 PM · feature 7 planned (Clarify): remove the skill-contract hook (follow-up of feature 5).

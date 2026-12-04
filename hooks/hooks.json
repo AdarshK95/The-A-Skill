@@ -58,11 +58,6 @@
           },
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/contract.sh\"",
-            "shell": "bash"
-          },
-          {
-            "type": "command",
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/contents-stop.sh\"",
             "shell": "bash"
           }

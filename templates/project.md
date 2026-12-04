@@ -10,4 +10,3 @@ not_targets: <paths that look like the code but must never be changed: generated
 names:
 - <name people use> = <name in the code>
 normal_crossings: <changes that cross layers in almost every feature here and do not raise the tier>
-contracts: <contract>=allow-always, comma separated (hooks/contracts.md names them; empty: every contract blocks once per turn)

@@ -68,3 +68,9 @@ Decision: path_norm lowercases only the drive letter; scope.sh and guard.sh comp
 Reason: the approved plan said the drive letter; lowercasing the whole path made Hooks/ and hooks/ one folder on case-sensitive systems.
 Rejected: lowercasing the whole path.
 Work file: _docs/activity/2026-12/2026-12-03/04-guard-scope-and-skill-contracts.md (D7)
+
+### 2026-12-04 · the skill-contract hook is removed
+Decision: hooks/contract.sh, hooks/contracts.md, tests/contract-fixtures.sh and the contracts: setting are removed; the guard and the scope check stay, and .a/project.md still always asks (reason text: the A Skill settings). D1, D4 and D6 no longer apply; D5 (no grep -i with -F -f) still holds for any hook.
+Reason: the hook blocked stops falsely and made the agent continue a turn on its own; the user said "Remove it entirely" and "remove only the contract".
+Rejected: restoring shared files from an older copy or git (would undo the guard, scope and features 2, 3, 6); contracts: allow-always (the hook would still run).
+Work file: _docs/activity/2026-12/2026-12-04/01-remove-skill-contract-hook.md (feature 7)

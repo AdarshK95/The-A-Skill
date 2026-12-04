@@ -1,6 +1,6 @@
 #!/bin/bash
 # PreToolUse (Edit, Write, MultiEdit, NotebookEdit): asks before an edit outside .a/project.md's code_scope, and always
-# before an edit to .a/project.md itself (the contract settings are the user's). The docs folder is always allowed; a
+# before an edit to .a/project.md itself (the A Skill settings (code_scope, the check command) are the user's). The docs folder is always allowed; a
 # file outside the project is not checked. Prints a line whenever it asks, and once per session when code_scope is not
 # set. The project is the folder above the file that holds .a/project.md (named in the line when it is not the
 # session's own, Q10); . and .. are resolved first, \\server\share and :stream forms too. Edits made

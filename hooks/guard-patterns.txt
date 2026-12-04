@@ -4,7 +4,7 @@
 #               patterns a word like /s is a cmd flag, for cs patterns it is a path (/c is the C: drive in Git Bash)
 #         any   always asks
 #         out   asks when a path it names is absolute or ~ and outside the session's folder (cwd), and not scratch
-#         proj  asks when a word names .a/project.md (the contract settings: only the user changes them)
+#         proj  asks when a word names .a/project.md (the A Skill settings (code_scope, the check command): only the user changes them)
 #         text  program is a glob on the whole segment (lowercased); need is an "unless" glob; any is unused
 #   globs are bash globs: [ and ] make a character class, so write \[ and \] for a literal bracket
 #   case  cs: words compared as written; ci: words lowercased first (PowerShell and cmd ignore case)
@@ -65,6 +65,6 @@ any|cs|docker|system,prune|*|docker system prune
 any|ci|pwsh,powershell|*|-e,-ec,-en*,-encodedcommand|encoded command
 any|ci|iex,invoke-expression|*|*|runs a string as code
 
-# the contract settings (only the user changes them)
+# the A Skill settings (code_scope, the check command): only the user changes them
 proj|ci|tee,cp,mv,copy-item,move-item,set-content,add-content,out-file,sc,ac|*|*|writes .a/project.md
 proj|cs|sed|*|-i*|writes .a/project.md
