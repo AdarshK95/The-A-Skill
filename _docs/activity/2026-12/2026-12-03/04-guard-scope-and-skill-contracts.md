@@ -275,7 +275,7 @@ Build order: 5.1, 5.2 and 5.3 can be built at the same time (no shared file); 5.
 | Claude Code's hook output fields for PreToolUse and Stop | the Claude Code hooks documentation (claude-code-guide) | 5.1 step 2, 5.3 step 2 |
 | the transcript line shapes this Claude Code writes | `grep -o '"name":"Skill","input":{[^}]*}' <transcript>`; `grep -n '<command-name>/a:' <transcript>`; `grep '"type":"user"' <transcript> \| tail -3` | 5.3 steps 2–3 |
 | the bash used for hooks on this machine | `bash --version` | 5.4 check |
-| the plugin copy the live session loads (this checkout, D:\tmp\lean-publish, not d:\The-A-Skill) | the "Base directory for this skill:" line of any /a: skill in that session | Owner checks |
+| the plugin copy the live session loads (this checkout, not an older copy) | the "Base directory for this skill:" line of any /a: skill in that session | Owner checks |
 
 ### Verification
 
@@ -302,7 +302,7 @@ Build order: 5.1, 5.2 and 5.3 can be built at the same time (no shared file); 5.
 
 
 ### Owner checks
-- [waived] In a live Claude Code session started with `claude --plugin-dir D:\tmp\lean-publish` (its skill base directory line names this checkout): `rm -rf somefolder` inside the project shows the prompt and the guard line.
+- [waived] In a live Claude Code session started with `claude --plugin-dir D:\The-A-Skill` (its skill base directory line names this checkout): `rm -rf somefolder` inside the project shows the prompt and the guard line.
 - [waived] An edit outside code_scope shows the prompt and the scope line.
 - [waived] /a:review with the subagent skipped is blocked once, with the contracts line.
 - [waived] In auto mode the guard still asks (assumption a).
@@ -363,7 +363,7 @@ Not examined: checks 1–8 (wait for Q2–Q8); assumptions a–d against the doc
 9. Nit — Report said Q8 open. FIX.
 10. Nit — "rm outside the project" needed a project root. FIX: the guard reads cwd; an absolute or ~ path outside cwd.
 11. Nit — any Agent call passed review-subagent. FIX: with finding 7.
-Invariants: Identity Fail → FIX: the live run names `claude --plugin-dir D:\tmp\lean-publish` and a Live facts row reads the loaded copy. Evidence Fail → FIX: findings 3, 8. Completion Fail → FIX: findings 4, 5. Authority Pass. Sequence Pass.
+Invariants: Identity Fail → FIX: the live run names `claude --plugin-dir D:\The-A-Skill` and a Live facts row reads the loaded copy. Evidence Fail → FIX: findings 3, 8. Completion Fail → FIX: findings 4, 5. Authority Pass. Sequence Pass.
 Not examined by the reviewer: assumptions (a), (b), (d) against Claude Code's docs (read first in 5.1 step 2 and 5.3 step 2); completeness of the pattern list.
 Round 3: one fresh round on what changed (review skill: one more round after fixes to a Major).
 
@@ -425,7 +425,7 @@ Second full round not clean: per the review skill, no third round; a split was p
 - On this session's own transcript, contract.sh printed "work-file-written passed" for the typed /a:build → built (a live stop, not a fixture)
 
 ### Owner checks
-- [waived] Live: a destructive command, an edit outside code_scope and an /a:review without its subagent each show their line and their prompt or block, in a session started with claude --plugin-dir D:\tmp\lean-publish
+- [waived] Live: a destructive command, an edit outside code_scope and an /a:review without its subagent each show their line and their prompt or block, in a session started with claude --plugin-dir D:\The-A-Skill
 - [waived] Live: in auto mode the guard still shows the prompt
 
 ## Build review
@@ -465,7 +465,7 @@ Verdict: Sound once fixed (Owner checks open), round 2, fresh review.
 - E9 · 03 Dec 26, 08:17 PM — User chose: keep 5.1–5.4 together; allow reading transcripts under ~/.claude/projects to find the typed-command shape; hooks.json check bash-only (tests/check_skill.sh:2 kept).
 - E10 · 03 Dec 26, 08:18 PM — With the user's leave (I8), read ~/.claude/projects/d--Code/5bca741e-d466-4217-9497-a7c6bb73dcf2.jsonl line 717–722: a typed /a:review is a human-origin user line with <command-name>/a:review</command-name>, then an isMeta line, attachments, no Skill tool_use. 5.3 steps 2–3, Report and Live facts updated; round-3 findings resolved. Phase Gate.
 - E11 · 03 Dec 26, 08:45 PM — User: /a:build (the go). Gate: Phase Gate, Open goals none, no open question. Phase Approved, Frozen 03 Dec 26, then Implement.
-- E12 · 03 Dec 26, 08:45 PM — Baseline: d419be3; uncommitted before the build: README.md, hooks/breakdown.sh, hooks/start.sh, hooks/statusline-shim.sh, hooks/turnend.sh, install-statusline.ps1, skills/*/SKILL.md (breakdown, build-review, build, close, docs, plan, prepare-clear, review, rootcause, verify), templates/failure-incident.md, tests/check_skill.sh, tests/turnend-fixtures.sh, _docs records; untracked hooks/learn-prices.awk, tests/start-fixtures.sh, tests/statusline-fixtures.sh (git status). Of this plan's files, README.md and tests/check_skill.sh have uncommitted edits: 5.4 stops and asks before touching them. Target: this checkout D:\tmp\lean-publish, environment local (.a/project.md environments). Live facts: bash 5.2.37 (msys); hook docs asked of claude-code-guide.
+- E12 · 03 Dec 26, 08:45 PM — Baseline: d419be3; uncommitted before the build: README.md, hooks/breakdown.sh, hooks/start.sh, hooks/statusline-shim.sh, hooks/turnend.sh, install-statusline.ps1, skills/*/SKILL.md (breakdown, build-review, build, close, docs, plan, prepare-clear, review, rootcause, verify), templates/failure-incident.md, tests/check_skill.sh, tests/turnend-fixtures.sh, _docs records; untracked hooks/learn-prices.awk, tests/start-fixtures.sh, tests/statusline-fixtures.sh (git status). Of this plan's files, README.md and tests/check_skill.sh have uncommitted edits: 5.4 stops and asks before touching them. Target: this checkout D:\The-A-Skill, environment local (.a/project.md environments). Live facts: bash 5.2.37 (msys); hook docs asked of claude-code-guide.
 - E13 · 03 Dec 26, 08:51 PM — Live fact (claude-code-guide, hooks.md): PreToolUse ask = hookSpecificOutput.permissionDecision "ask" + permissionDecisionReason, shown to the user in the prompt; in auto mode ask goes to the prompt; in -p it is denied and Claude reads the reason; systemMessage shown to the user on PreToolUse and Stop; Stop block = decision "block" + reason (to Claude); stop_hook_active true while continuing because of a stop hook; Stop input has session_id, transcript_path, cwd, last_assistant_message; matcher "Bash|PowerShell" is an exact-name list; PowerShell uses tool_input.command; precedence deny > defer > ask > allow. Assumptions a and b hold; d: the reason reaches Claude in -p.
 - E14 · 03 Dec 26, 08:51 PM — 5.1 step 1: hooks/guard-patterns.txt written. Step 2: hooks/guard.sh written. Sanity run: quoted command before a force-push asks; scratch lets through; echo look-alike silent. Found: `rm -rf src` hit the PowerShell row (glob -[a-zA-Z]*[rR]* needs a second letter) → added -[rR]*; timing measured (Build findings).
 - E15 · 03 Dec 26, 08:51 PM — 5.1 step 3: tests/guard-fixtures.sh; first run 65/69: [IO.*] brackets are glob classes (escaped \[ \]), git clean glob same leading-letter error (→ -*f*), npx in front of prisma (→ npx, bunx dropped as wrappers, D2). Rerun 69/69. Mutation: a copy of the patterns without the git reset row → 2 FAIL. guard.sh and guard-patterns.txt read back.

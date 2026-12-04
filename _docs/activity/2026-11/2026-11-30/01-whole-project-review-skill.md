@@ -143,5 +143,5 @@ To continue this work, read the header, the Plan head, the top of the User summa
 
 - Updated: 2026-11-30 01:30
 - Read to continue: Plan head, Verification › Owner checks
-- Working tree: uncommitted in d:\tmp\lean-publish: README.md, tests/check_skill.sh, skills/rootcause-leave-no-stone-unturned/ (new), templates/review-card.md and review-report.md (new), _docs/ (new, these records)
+- Working tree: uncommitted in d:\The-A-Skill: README.md, tests/check_skill.sh, skills/rootcause-leave-no-stone-unturned/ (new), templates/review-card.md and review-report.md (new), _docs/ (new, these records)
 - Context not recorded elsewhere: none

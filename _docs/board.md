@@ -21,10 +21,10 @@ _Maintained by the A Skill (`/a:*`). Features are numbered sequentially and neve
 | 2.3 | The cheap-model repair | build | Review_ok | 4/4 | built, reviewed | /a:verify |
 | 2.4 | Tests and docs | build | Review_ok | 2/2 | built, reviewed | /a:verify |
 
-### 8 · Make the lean skill the main A skill, keep the old one as a backup · change · Implement · pointer 8.1 › 1/8 · updated 04 Dec 26, 01:39 PM · 2026-12/2026-12-04/02-promote-lean-to-main.md
+### 8 · Make the new skill the main A skill, keep the old one as a backup · change · Implement · pointer 8.1 › 3/8 · updated 04 Dec 26, 01:39 PM · 2026-12/2026-12-04/02-promote-to-main.md
 | # | Item | Type | Phase | Step | Status | Next |
 | --- | --- | --- | --- | --- | --- | --- |
-| 8.1 | Promote the new skill to main and clean up | change | Implement | 1/8 | in progress | step 1: commit the lean working tree |
+| 8.1 | Promote the new skill to main and clean up | change | Implement | 3/8 | in progress | step 3: back up the old skill |
 
 ## Planned
 

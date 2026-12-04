@@ -1,8 +1,8 @@
 ---
-Feature: 8 · Make the lean skill the main A skill, keep the old one as a backup
+Feature: 8 · Make the new skill the main A skill, keep the old one as a backup
 Area: General
 Work item: not tracked
-Session: claude-vscode-promote-lean-2026-12-04 13:24
+Session: claude-vscode-promote-main-2026-12-04 13:24
 Type: change
 Promoted from / Demoted from: none
 Mode: auto
@@ -13,9 +13,9 @@ Depth: none
 Scope check: plan 2026-12-04 — clean · build pending
 Lean check: plan 2026-12-04 — clean · build pending
 Build review: pending
-Pointer: 8.1 › 1/8 — save the lean working tree — in progress
-Last done: none
-Next: step 1 (commit the lean working tree); the round-2 review findings, when they arrive, are folded in before step 3
+Pointer: 8.1 › 3/8 — back up the old skill on old — in progress
+Last done: 8.1 step 2 — label hits reworded, file renamed, check command passed (2026-12-04 14:10)
+Next: step 3 in D:The-A-Skill (branch old, commit its 3 files, tag v0.15.0-old)
 Opened: 2026-12-04 13:24
 Updated: 2026-12-04 13:42
 Continues: none
@@ -68,6 +68,17 @@ Confirmed brief (R numbers kept; R3 as narrowed by I3): R1 old skill kept as a b
 **To change it later:** small — a text rename.
 **Answer:** (2026-12-04, user) "keep "Lean check" and "Lean ok" as is the lean check is a skill or a functionality i only told to remove the lean from the skill's name, not the functionality" — keep the Lean check and its wording; the removal is of the lean label (the branch, the skill's name, the folder). Effect on the Instructions: added as I3; R3 narrowed (see Plan head).
 
+### Q2 · 2026-12-04 13:58 · decided
+**Question:** Where do the two private ignored items (`_footprint/`, `gpt and gemini review.md`) stay ignored after the swap?
+**What this is about:** step 4 (main's `.gitignore` becomes lean's, which does not list them).
+**Why it comes up:** the review (F6) showed a later `git add -A` on main would commit them.
+**Options:**
+- Add them to D:\The-A-Skill's `.git/info/exclude` — local only, main's files stay exactly lean's, `git diff lean main` stays empty; cost: it is not shared with other clones.
+- Add them to main's tracked `.gitignore` in the promote commit — shared with every clone; cost: main differs from lean by one line and the old names appear in the new skill's files.
+**Decided:** `.git/info/exclude` — the files are the user's private ones, `references/` and `__pycache__/` already use that file (`.git/info/exclude:9,12`), and no tracked file changes.
+**What it changes for you:** nothing visible; `git status` stays quiet about those files.
+**To change it later:** small — move the two lines to `.gitignore`.
+
 ## Context
 - Constitution and lessons: none searched yet beyond the project settings; the constitution (_docs/constitution.md) is read in full at the build's first step because this plan crosses a permission-style boundary (shared remote, user settings).
 - Decisions: feature 7 and feature 5 (the guard asks before destructive commands: expect it to ask at `git rm`, `git worktree remove`, `git branch -d`, `git push --delete`).
@@ -86,7 +97,7 @@ Make the new skill (now on the branch lean) the main A skill without the "lean" 
   - the skill's own "Lean check" (duplication check): README.md:198 (plus long lines 162, 189, 192, not shown by the search), skills/docs/SKILL.md:21, skills/plan/SKILL.md:76, skills/review/SKILL.md:26, skills/verify/SKILL.md:18, skills/build-review/SKILL.md:67, skills/build/SKILL.md:15, hooks/session.md:55,69, templates/work.md:14;
   - the plain English word (not a label; stays, I3): skills/plan/SKILL.md:74 ("which way you lean"), hooks/start.sh:6 ("the lean form of").
   - The records under _docs: 12 files, 36 hits by the same three senses (the branch and folder name; "Lean check" header lines and "Lean ok"; the English word in two places).
-  - The file name of this feature file also contains the word (02-promote-lean-to-main.md); `git grep` does not see file names, so R3's check also runs `git ls-files | grep -i lean`.
+  - The file name of this feature file also contains the word (02-promote-to-main.md); `git grep` does not see file names, so R3's check also runs `git ls-files | grep -i lean`.
   - "clean" (32 times) is a different word and is not touched.
   - The build recomputes this inventory with the same command at step 2 and classifies every hit before editing; the list above is a read, not the work list.
 - The plugin is loaded from D:\tmp\lean-publish: ~/.claude/settings.json:259 and ~/.claude/plugins/known_marketplaces.json:5,7.
@@ -106,18 +117,18 @@ Robust. The alternative (force-push lean over origin/main) is quicker but rewrit
 ### Proposed change
 Item 8.1 (change, L). Needs: nothing.
 1. Save: commit everything on lean as it stands (including this file). Check: `git status --short` empty on lean. Failure: a hook asks; answer it, do not bypass.
-2. Rename on lean: recompute the inventory (see What exists today), classify each hit as folder/branch, "Lean check" or plain English, then reword only the folder/branch/skill-name hits, by hand, one file at a time, never a global replace (the folder name in .a/project.md becomes D:\The-A-Skill; the "Lean check", "Lean ok", the header line and the English word stay, I3; in the _docs records the branch and folder names are reworded, the Lean check lines are not); also rename this feature file (and its ledger and board references) to 02-promote-to-main.md; commit. Check: `git grep -iw lean` prints nothing; `git ls-files | grep -i lean` prints nothing; the project's check command passes in D:\tmp\lean-publish.
+2. Rename on lean: recompute the inventory (see What exists today), classify each hit as folder/branch, "Lean check" or plain English, then reword only the folder/branch/skill-name hits, by hand, one file at a time, never a global replace (the folder name in .a/project.md becomes D:\The-A-Skill; the "Lean check", "Lean ok", the header line and the English word stay, I3; in the _docs records the branch and folder names are reworded, the Lean check lines are not); also rename this feature file (and its ledger and board references) to 02-promote-to-main.md; commit. Check (the R3 wording in the Plan head): `git ls-files | grep -i lean` prints nothing; the label patterns (`lean-publish`, `branch lean`, `lean branch`, `lean skill`) find nothing outside this feature file, which describes the rename; every other whole-word hit of `git grep -niw lean` is listed and classified as the Lean check or the English word; the project's check command passes in D:\tmp\lean-publish.
 3. Back up the old skill in D:\The-A-Skill: `git switch -c old` (the 3 uncommitted files come along), commit them, tag v0.15.0-old on that commit. Check: `git log --oneline -2 old`, `git tag -l`, `git status --short` empty.
-4. Promote: first note main's tip (`git rev-parse main`, before the swap); `git switch main`, `git merge -s ours --allow-unrelated-histories --no-commit lean`, remove every tracked file, `git checkout lean -- .`, commit "The A Skill: the new skill is main". Check: `git diff --stat lean main` prints nothing; `git merge-base --is-ancestor <the noted tip> main` holds (main's old history is still behind main) and the old branch still holds the same history plus its extra commit; the 4 ignored items are still there.
+4. Promote: first add the two private ignored items to D:\The-A-Skill's own `.git/info/exclude` (`_footprint/` and `gpt and gemini review.md`; today only `.gitignore` ignores them, and lean's `.gitignore` will replace it, so without this a later `git add -A` on main would commit them); note main's tip (`git rev-parse main`, before the swap); `git switch main`, `git merge -s ours --allow-unrelated-histories --no-commit lean`, remove every tracked file, `git checkout lean -- .`, commit "The A Skill: the new skill is main". Check: `git diff --stat lean main` prints nothing; `git merge-base --is-ancestor <the noted tip> main` holds (main's old history is still behind main) and the old branch still holds the same history plus its extra commit; the 4 ignored items are still there, and `git status --short` on main shows none of them as untracked.
 5. Prove from the one folder: run the project's check command in D:\The-A-Skill. Failure: nothing is pushed or removed until it passes.
-6. Repoint Claude Code to D:\The-A-Skill in ~/.claude/settings.json:259 and ~/.claude/plugins/known_marketplaces.json:5,7 (your OK first; outside the repository). Check: `grep -c lean-publish` on both is 0. You then restart Claude Code (Owner check).
-7. Publish, only on your say-so: `git push origin main old v0.15.0-old` (fast-forward, no force). Check: `git ls-remote origin` shows main at the new commit, old and the tag.
-8. Remove the temporary: `git worktree remove D:/tmp/lean-publish`, `git branch -d lean` (safe-delete: it is merged into main), `git push origin --delete lean` (your OK). Last, because this session runs in that folder. Check: `git worktree list` shows one entry; `git branch -a` shows main and old only.
+6. Repoint Claude Code to D:\The-A-Skill in ~/.claude/settings.json:259 and ~/.claude/plugins/known_marketplaces.json:5,7 (your OK first; outside the repository). Also read (no edit) the VS Code user settings folders in this session's additional directories for the old path: `grep -rl lean-publish "C:/Users/z0057p1d/AppData/Roaming/Code/User" "C:/Users/z0057p1d/AppData/Roaming/Code - Insiders/User"`. Check: `grep -c lean-publish` on both Claude Code files is 0. You then restart Claude Code (Owner check).
+7. Publish, only on your say-so: `git push origin main old v0.15.0-old` (fast-forward, no force). Check (this is the gate for step 8): `git ls-remote origin` shows main at the new commit, old and the tag.
+8. Remove the temporary, only after step 7's gate holds. First `git -C D:/tmp/lean-publish status --short --ignored` and show you what is there (ignored files such as `*.log` would be lost). Run from D:\The-A-Skill, never with `--force`: `git worktree remove D:/tmp/lean-publish`, then `git branch -d lean` (safe-delete: it is merged into main; it fails while the worktree still exists, so the order stays), then `git push origin --delete lean` (your OK). This is last because this session runs in that folder; if Windows refuses because the folder is in use, I stop and give you the three commands to run after closing this session. Check: `git worktree list` shows one entry; `git branch -a` shows main and old only; `git ls-remote origin` shows main, old and the tag.
 
 Build order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8, one after another (each depends on the one before). Riskiest: step 4 (the tree swap on main) and step 8 (deleting the folder this session runs in).
 
 ### Impact
-- Callers/consumers of the path D:\tmp\lean-publish: .a/project.md:8, ~/.claude/settings.json:259, ~/.claude/plugins/known_marketplaces.json:5,7; any scripts in D:\tmp that mention it are outside the repository and not touched (listed in step 8's search).
+- Callers/consumers of the path D:\tmp\lean-publish: .a/project.md:8, ~/.claude/settings.json:259, ~/.claude/plugins/known_marketplaces.json:5,7; other scripts in D:\tmp outside the repository are not touched and not searched (a recursive search of D:\tmp times out); the VS Code user settings are read in step 6.
 - Reversible: until step 7 everything is local and undoable (old keeps main's old tip; lean keeps the new one). After step 7 the push is additive; `origin/lean` deletion at step 8 is recoverable from main because lean is merged into it.
 - Stored state: the open feature files (1 and 2 on the board) are carried on main unchanged except for the word.
 
@@ -160,6 +171,14 @@ Fresh review, host instruction files visible. Round 1 on the premise only (Q1 is
 - Invariants (round 1): Identity Pass; Evidence Fail → fixed by F1; Completion Not assessable until Q1; Authority Fail (minor) → fixed by F2; Sequence Pass, nothing past step 1 may start before Q1 is answered.
 - Not examined: every plan step beyond the premise; the full review runs after Q1.
 
+**Round 2 (full review, fresh subagent, host instruction files visible; 2026-12-04 13:55).** Checks 0, 2, 4 (in the plan text), 5, 6 and 7 Pass; no patterns found for General (no global patterns file). It could not search the rest of D:\tmp (timed out) and did not judge whether the check command passes from D:\The-A-Skill (that is step 5) or whether Claude Code accepts the new path (Owner check).
+- F5 · Major · check 1/3 — step 2's check said `git grep -iw lean` prints nothing, which contradicts I3 and Done R3 (the Lean check stays, so that grep always has hits). FIX: step 2's check now uses the R3 wording. Incident F-20261204-06.
+- F6 · Major · check 3 — the two ignore rules of the old main (`_footprint/`, `gpt and gemini review.md`, in the uncommitted `.gitignore`) would be lost when lean's `.gitignore` replaced it, so a later `git add -A` on main could commit the user's private files and the push would publish them. FIX: step 4 adds both to D:\The-A-Skill's `.git/info/exclude` first (local, no change to the tree, so `git diff lean main` stays empty), and its check shows they are not listed as untracked. Incident F-20261204-07; decided for you, Q2.
+- F7 · Major · check 3 — step 8 removes the worktree this session runs in; it can fail on Windows or, with `--force`, delete ignored files nobody has seen. FIX: list `git status --ignored` first, never `--force`, run from D:\The-A-Skill, order worktree then branch then origin, and on refusal stop and hand you the three commands. Incident F-20261204-08.
+- F8 · Nit — no explicit gate between steps 7 and 8. FIX: step 7's check is the gate.
+- F9 · Nit — the "search D:\tmp for other mentions" was not a step and times out. FIX: dropped; the VS Code user settings are read in step 6 instead; other places in D:\tmp are named as not touched.
+- Invariants (round 2): Identity Pass; Evidence Pass; Completion Fail → fixed by F5; Authority Pass; Sequence Fail → fixed by F6 (and F7's order). A third round is not needed for these text changes unless you want one.
+
 ## Event log (technical, in order, append-only)
 
 - E1 · 2026-12-04 13:24 — User asked: "make the current the A skill as old and put it in a new branch and the currently skill should be in the main and remove the lean tag … no temporary folder no workarounds nothing"; confirmed the brief with "default go".
@@ -168,6 +187,10 @@ Fresh review, host instruction files visible. Round 1 on the premise only (Q1 is
 - E3 · 2026-12-04 13:42 — Review round 1 (premise only, fresh subagent): F1 Major (inventory incomplete), F2–F4 Nits; all folded into the plan, incident F-20261204-05 written; Q1 still open.
 
 - E4 · 2026-12-04 13:39 — User said "go ahead" (approval). Gate passed: Phase Implement, Frozen 2026-12-04. Live facts re-read: `git worktree list` (main at D:/The-A-Skill, lean here); `git ls-remote origin` (main and lean on origin); settings grep (lean-publish at settings.json:259, known_marketplaces.json:5,7). Baseline: starting commit 5938b23 on lean; uncommitted before the build: 16 modified or deleted files and the untracked _docs/activity/2026-12-04/ and _docs/failures/raw/2026-12/F-20261204-01..05.md (the user's edits; I1 asks that they be committed, step 1). Target: the git repository D:\tmp\lean-publish (branch lean) and D:\The-A-Skill (branch main), local; origin is touched only at step 7 and 8 on the user's separate OK. Round-2 review subagent still running.
+
+- E5 · 2026-12-04 13:58 — Review round 2 (full, fresh subagent): F5–F7 Major, F8–F9 Nit, all folded into the plan; incidents F-20261204-06..08; Q2 decided (.git/info/exclude). Step 1 done: commit d4039c3 on lean, working tree clean. Step 2 started: path mentions of the temporary folder and "on branch lean" in the records reworded (sed on tmp.lean-publish, 9 files); .a/project.md:8 now D:\The-A-Skill.
+
+- E6 · 2026-12-04 14:10 — Step 2 done: `git ls-files | grep -i lean` empty; label patterns empty outside this file; remaining whole-word hits are the Lean check, the English word (hooks/start.sh:6, skills/plan/SKILL.md:74, "lean cluster", "I lean to") and the user's quoted words; check command: all six suites passed (last: 92 passed, 0 failed). Changes: .a/project.md:8, 9 record files (old folder path), feature file renamed to 02-promote-to-main.md with ledger, board and F-20261204-05..08 Work lines.
 
 ## Current state
 

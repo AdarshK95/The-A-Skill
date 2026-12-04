@@ -54,7 +54,7 @@ To continue this work, read the header, the Plan head, the top of the User summa
 - 04 Dec 26, 12:26 PM — Q2: restore a file from a backup only where it differs by the contract alone, cut lines elsewhere · git and older backups would undo the guard and scope · Q2
 
 ### What you can check or test now
-- Start a session with claude --plugin-dir D:\tmp\lean-publish, run a refused /a:close → no "The A Skill contracts" line, and the agent does not continue on its own (Owner check below)
+- Start a session with claude --plugin-dir D:\The-A-Skill, run a refused /a:close → no "The A Skill contracts" line, and the agent does not continue on its own (Owner check below)
 
 ## Instructions
 
@@ -164,7 +164,7 @@ Build order: steps in order (1 before 2 so hooks.json never names a missing scri
 - R4 → every part of the .a/project.md check line → pass
 
 ### Owner checks
-- [ ] In a new session started with `claude --plugin-dir D:\tmp\lean-publish` (this checkout, .a/project.md environments; a plain session loads the cached 0.1.0 plugin, which never had the contract hook), a refused /a:close shows no "The A Skill contracts" line and the agent does not continue on its own.
+- [ ] In a new session started with `claude --plugin-dir D:\The-A-Skill` (this checkout, .a/project.md environments; a plain session loads the cached 0.1.0 plugin, which never had the contract hook), a refused /a:close shows no "The A Skill contracts" line and the agent does not continue on its own.
 
 ### After the change
 No more "The A Skill contracts" lines and no blocked stops; the guard and scope lines are unchanged.
@@ -180,7 +180,7 @@ None open (Q1 and Q2 decided from I1 and I2).
 3. Nit — _docs/api.md:7, :8 (heading, "three safety hooks") missed. FIX: step 5 and What exists today.
 4. Nit — step 4's wording had no check. FIX: step 6 and R2 grep "contract" in scope.sh, guard-patterns.txt, api.md.
 5. Nit (lean) — step 4 kept a Q1 B branch. FIX: removed.
-6. Major (Identity) — the owner check did not name the plugin copy; a plain session loads the cached 0.1.0 plugin with no contract hook, so the check passes whatever the build does. FIX: the check names claude --plugin-dir D:\tmp\lean-publish. Incident F-20261204-02.
+6. Major (Identity) — the owner check did not name the plugin copy; a plain session loads the cached 0.1.0 plugin with no contract hook, so the check passes whatever the build does. FIX: the check names claude --plugin-dir D:\The-A-Skill. Incident F-20261204-02.
 Note from the reviewer: step 3 edits .a/project.md, outside code_scope; it always asks (scope.sh:39) — added to Impact. Q1 was decided from I2, not answered directly — shown to the user again at the gate.
 Round 2: one fresh round on what changed.
 
@@ -211,7 +211,7 @@ Second round not clean: no third round (review skill); splitting is not offered 
 - R4 → whole check line after the last edit: check_skill PASS, breakdown 27, turnend 18, guard 111, scope 32, contents 92 passed, 0 failed; exit 0
 
 Owner checks:
-- [x] (done by the user, 04 Dec 26: "check is done"; plugin reloaded from D:\tmp\lean-publish) In a new session started with `claude --plugin-dir D:\tmp\lean-publish`, a refused /a:close shows no "The A Skill contracts" line and the agent does not continue on its own.
+- [x] (done by the user, 04 Dec 26: "check is done"; plugin reloaded from D:\The-A-Skill) In a new session started with `claude --plugin-dir D:\The-A-Skill`, a refused /a:close shows no "The A Skill contracts" line and the agent does not continue on its own.
 
 ### /a:verify · 04 Dec 26, 12:49 PM (nothing in code changed since the build; re-run where cheap)
 - R1 → hooks.json Stop list (turnend.sh, contents-stop.sh) read; ls of the three files: absent; check_skill PASS → verified
@@ -235,7 +235,7 @@ Owner checks:
 ## Event log (technical, in order, append-only)
 
 - E1 · 04 Dec 26, 12:10 PM — User: "hook blocked contract design completely"; to the clarifying question: "Remove it entirely". Searched the repository for every reference (contract.sh, contracts.md, contract-fixtures, contracts:, allow <contract>, The A Skill contracts, "contract" in the kept hooks); read hooks/hooks.json Stop list and hooks/contents-stop.sh header (neighbour).
-- E2 · 04 Dec 26, 12:18 PM — I2. VS Code local history (Code and Code - Insiders): no entries for D:/tmp/lean-publish. Claude Code backups (~/.claude/file-history/5b3be5f8…): hooks.json v1–v4, README v1–v4, learn-lib v1–v4, check_skill v1–v2, templates/project.md v1–v2, .a/project.md v1–v3; diff templates/project.md v1 vs now: only the contracts: line; hooks.json v2 (9:09 PM) already holds guard, scope and contract together. Q1 and Q2 decided from I2. Phase Gate.
+- E2 · 04 Dec 26, 12:18 PM — I2. VS Code local history (Code and Code - Insiders): no entries for D:/The-A-Skill. Claude Code backups (~/.claude/file-history/5b3be5f8…): hooks.json v1–v4, README v1–v4, learn-lib v1–v4, check_skill v1–v2, templates/project.md v1–v2, .a/project.md v1–v3; diff templates/project.md v1 vs now: only the contracts: line; hooks.json v2 (9:09 PM) already holds guard, scope and contract together. Q1 and Q2 decided from I2. Phase Gate.
 - E3 · 04 Dec 26, 12:23 PM — Plan review round 1 (fresh): 2 Major, 4 Nit; all FIX; git checked (git log, git show --stat 5938b23, git ls-files); incidents F-20261204-01, F-20261204-02.
 - E4 · 04 Dec 26, 12:26 PM — Plan review round 2 (fresh): 2 Major, 3 Nit, all FIX (text only); incidents F-20261204-03, F-20261204-04. No third round (skill cap). Phase Gate.
 - E5 · 04 Dec 26 — User typed /a:review while round 1 was running; no duplicate reviewer started. The contract hook blocked two of my stops falsely (a script write not counted; a running reviewer not seen); answered in words.
@@ -253,6 +253,6 @@ Owner checks:
 ## Current state
 
 - Updated: 04 Dec 26, 12:44 PM
-- Read to continue: Verification, Build review. Left: the Owner check in a session started with claude --plugin-dir D:\tmp\lean-publish.
+- Read to continue: Verification, Build review. Left: the Owner check in a session started with claude --plugin-dir D:\The-A-Skill.
 - Working tree (git status --short): this feature's work file (_docs/activity/2026-12/2026-12-04/), _docs/board.md, _docs/activity/2026-12/_ledger.md, _docs/failures/raw/2026-12/F-20261204-01…04.md; _docs/activity/2026-12/2026-12-03/01-contents-block-for-code-files.md is modified by feature 2's session, not this one. The hook, test, template, README, api.md, decisions.md and .a/project.md edits are uncommitted (see Changes).
 - Context not recorded elsewhere: my helper scripts are in d:/tmp/w (outside the repository, safe to delete); the gstack reference clone is in d:/tmp/gstack-src; a reviewer's scratch is in D:/tmp/rv52. Claude Code's backups used by Q2 are in ~/.claude/file-history/5b3be5f8-0c09-443f-a3bc-5c8d97b4a119/ (templates/project.md v1 = ff590e859ac03ad6@v1).

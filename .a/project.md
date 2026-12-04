@@ -5,7 +5,7 @@ docs: _docs
 code_scope: hooks, skills, templates, tests, README.md, install.ps1, install-statusline.ps1, learning.ps1, .claude-plugin
 check: bash tests/check_skill.sh && bash tests/breakdown-fixtures.sh && bash tests/turnend-fixtures.sh && bash tests/guard-fixtures.sh && bash tests/scope-fixtures.sh && bash tests/contents-fixtures.sh
 environments:
-- local: this checkout, D:\tmp\lean-publish; production: no
+- local: this checkout, D:\The-A-Skill; production: no
 not_targets: _docs/activity, _docs/failures (records the skill writes itself)
 names:
 - the A Skill = the plugin named "a" (.claude-plugin/plugin.json)
