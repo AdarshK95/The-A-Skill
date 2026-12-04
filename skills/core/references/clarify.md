@@ -90,7 +90,7 @@ The state in the heading is `open`, `answered`, `parked` or `decided`. Each deci
 - **In the user's words.** Every line starts from what the user does, sees or gets, never from the system's parts. A term the user has not used is replaced by what it does. No codes (D3, option B, step 7b) and no setting, function or file names unless the user used them first.
 - **Every option carries its consequence**, and an open question has at least two options.
 - **When the user asks what a block means**, answer in the same slots, fuller, and correct the stored block.
-- **The page build checks open and decided blocks** (`logging.md › The pages`): a missing slot, a too-short *about* or *why*, an option with no consequence, a code, a code name the user never used. Each is printed as `WARN` and fixed before the turn ends.
+- **The page build checks open and decided blocks** (`logging.md › The pages`): a missing slot, a too-short *about* or *why*, an option with no consequence, a code, a code name the user never used. Each is printed as `WARN` and fixed in the turn's one check pass (`logging.md › Write points`).
 
 ## The record
 
