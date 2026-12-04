@@ -1,42 +1,49 @@
 ---
 name: review
-description: Triage comments from an external reviewer (an automated PR reviewer, a colleague) who did not have the working context. Verify each against the code and the decisions log; return a verdict with evidence for each.
-disable-model-invocation: true
+description: 'Use when a plan needs an independent check before approval, or the user asks for a review of the plan.'
+argument-hint: "[work number]"
 ---
 
-# /A.review — fresh-eyes review, or triage of a reviewer's comments
+Records: read ${CLAUDE_PLUGIN_ROOT}/skills/docs/SKILL.md first and follow it for every record this step reads or writes.
 
-**Place in the flow:** needs something to review — a report, a plan, or pasted comments; produces findings with verdicts and a revised report; next: Approve, or back to the report if material. With no plan behind the subject, ends by offering to make it one. See `../core/references/flow.md`.
+An independent reviewer of the plan that never saw this chat. Plan only: the build is checked by /a:build-review, and /a:verify checks the finished build against the plan and the user's intent.
 
-Runs the core spine (`../core/SKILL.md`). This file is its **Evaluate** step.
+**When it runs.** The header's Tier is M or above, the user asks, or the plan changes two or more production files, touches async code or a public interface, or relies on something you did not verify. Otherwise it does not run.
 
-**A build is not reviewed here.** When the subject is something built — a feature at Implement or later, a diff, code just written — say so in one line and run `/A.build.review` (`../build-review/SKILL.md`) instead: the plan lenses read a design text and cannot see whether code is wired, reachable or enforced.
+**Wait first.** While a question in Clarifications that changes scope, target, ownership, architecture or acceptance is open, the reviewer checks only the premise (check 0); the full review runs once it is answered.
 
-**Input:** with **no** input, `/A.review` is the Review *stage* on the current subject — resolved chat-first (spine Start step 0): the plan or report most recently in this conversation, else a board candidate offered by name; it never picks a board feature over work present in the chat without asking. The effort comes from the sizing rubric. **`/A.review.m`, `/A.review.l`, `/A.review.xl`** run the same review at that tier regardless of the rubric (recorded as `Tier: L (user)`); `/A.review` alone lets the rubric decide. With pasted comments or a link to a PR or review, `/A.review` **triages** them as below. Each comment is a finding from a cold reader: it may be right, it may lack context, or it may be known and deferred. All three are expected.
+**How.** Start one subagent that never saw this chat (tools: Read, Grep, Glob). Send it this brief: fill in only the <slots>, add nothing, and paste the parts it names as written. Never give it the chat or your reasoning. If no subagent is available, say "review not run". Never review your own plan and call it fresh. Each review and each round is a new subagent; never resume one. A reviewer that fails, times out, returns nothing or cannot read a file its brief names did not review: before calling it silent, read what it did return; retry once; if it still does not review, report "review not run" (or "incomplete review", naming the file), never "no findings". A subagent has not seen this chat, but the host still hands it the standing instruction and memory files and the skills list (the J-121 probe: it saw them, and not the chat, hook output or git status), so the review is fresh of the chat, not of those: say "fresh review, host instruction files visible" in Findings.
 
-## Evaluate
+> You review a plan you did not write, before anything is built. Change nothing. Read only: the header's Tier and the sections Plan head, Instructions, Clarifications and Report of <work file>; <.a/project.md>; the parts of <constitution.md> that bind <area>; the failure patterns for <area> in <path of the project lessons.md> and ~/.a-skill/failures/patterns.md (search both, always, even if one is empty or missing; read only the matching blocks); and the code the plan names. Report each check below with its evidence (path:line), numbered findings as Blocker, Major or Nit, and what you could not judge. A finding with no evidence is not a finding; a Blocker or Major names a concrete failure scenario (input, state, outcome). No findings is a valid result: never invent one, and never talk yourself out of one you found; drop it only when evidence you read disproves it (a mitigation that reduces the risk is a note, not a disproof). Report a repeated minor finding once, and leave out what a linter or CI already enforces. A statement that something is absent lists the searches you ran. Your final reply is the deliverable: return text, write no file, start no subagent, and say what you were refused, skipped, worked around or could not verify; if you cannot read a file this brief names, say "incomplete review" and name it.
+> <the checks and the five invariants, as written below>
 
-After Read has traced the code each comment points at:
+**The reviewer checks:**
+0. Premise: the plan rests on a verified cause or fact, and its scope is the user's words in Instructions and Clarifications, not a handoff or the planner's idea. This holds for a design the user supplied too.
+1. Goal, Constraints and Done fit together, and each Done line can actually be checked.
+2. Every step traces to the Goal, and every Done line is covered by a step.
+3. The plan fits the code as it is: nothing it relies on is missing, nothing it changes breaks a caller, and every "does not exist", "only" or "never" it states shows its search, and a plan that runs beside an existing system lists its Neighbour read (none listed is a finding). A file the plan says it will create is not a missing-file finding; a defect the plan itself mandates is reported and labelled plan-mandated.
+4. Every Instruction and Clarifications answer is honoured.
+5. Lean: nothing duplicates what exists, and no step or check goes beyond what a Done line needs.
+6. Security, at any rigor, when the plan changes a trust boundary (who can see, do or change something; outside input reaching code or storage): every way in enforces the rule, nothing is returned to someone who may not see it, outside input is validated.
+7. Known failures: each pattern for the area, project and global, and whether the plan would repeat its symptom.
+8. The five invariants. Each gets exactly one of Pass (no violation in the evidence available), Fail (a specific violation, with its evidence) or Not assessable (the evidence needed is not reachable; say what would settle it). Missing evidence is never a Pass.
+   - Identity: the plan names the target and environment it changes and checks, from a source that tells them apart, not from a name or memory.
+   - Evidence: every fact, number or absence the plan relies on is cited, or marked unverified; a fact about a running system is cited from a read taken in this round, not from a record.
+   - Completion: every Done line has a check that can fail and runs after the last change.
+   - Authority: nothing goes against or beyond the user's instructions, their approved decisions or the project's rules; nothing is decided for the user without a record of their yes.
+   - Sequence: the plan does not build on an answer to a question that is still open.
 
-1. **Split.** One entry per distinct comment, numbered, with the reviewer's words quoted briefly and the file and line they refer to.
-2. **Verify each.** Read the code the comment is about and decide whether its claim is true as stated. Search the decisions log and the originating activity file for context the reviewer did not have.
-3. **Verdict each**, per `../core/references/resolve-protocol.md`:
-   - **FIX** — the comment is right; the proposed change, and its own fix-impact line.
-   - **CONTEST** — the comment is wrong; the `path:symbol` evidence that shows it.
-   - **DECLINE** — right, but known and deferred; the decision or open item where it is tracked. With no such record, it is not yet deferrable: offer the user FIX or a new Deferred entry.
-   - **ESCALATE** — turns on something only the user knows; the one-line question.
-4. **Group.** FIXes that touch the same code become one step. Steps get done-conditions and files.
-5. **Impact of the fixes together**, and verification.
-6. **Tier** from `../core/references/sizing.md`, computed on the FIX set only.
+**A premise or scope finding stops the round.** It goes to the user at once as a yes/no question, before any other finding is resolved, including on a design the user supplied.
 
-## Report notes
+**You resolve each finding** under Findings in the work file:
+- FIX: change the plan, folded into its text; never an appended amendment.
+- CONTEST: cite evidence the reviewer could read. A wish to contest is not evidence.
+- ESCALATE: the fact lives outside what it read. Ask the user.
+- Do not add context to the plan only to satisfy a reviewer, and do not contest a comprehension gap: rewrite the plan until it reads.
+- DECLINE: only when the user says so; record it in <docs>/deferred-decisions.md with the user's words, the reason and the condition that reopens it.
+- Never lower a finding's severity.
+- Each Blocker or Major that is not contested away is a plan failure: record it as a raw incident (Stage review), as the docs skill's Failure records say; name the pattern the incident joins, if any.
 
-Use the `[review]` lines of the schema. *Assessment* is the numbered verdict list; *Proposed change* is the FIX steps; *Decisions needed* carries every ESCALATE and every DECLINE without a record. *After the change* is included when a FIX is user-visible.
+After FIXes to a Blocker or Major, run one more fresh round on what changed. At most two rounds; when the second is not clean, propose splitting the work into Items instead of a third.
 
-## Park it
-
-If the user asks for the analysis only ("check these and keep it for later"), stop after Report: the activity stays on the board under **Planned** with `Waiting on: user — pick fixes`, and the report is the record. `/A.build.resume` or `/A.plan.realign` on that file continues from the gate.
-
-## Resolved comments
-
-When the user approves and the FIXes are built, the reply to each original comment is written into the activity file under `## Findings` — the verdict and its evidence — so it can be pasted back to the reviewer.
+"Not run", "incomplete" and a failed reviewer never mean "no findings".

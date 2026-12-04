@@ -1,13 +1,67 @@
 ---
 name: build-review
-description: Review what was built, after the build. Fresh reviewers check the code against the user's own words to find shallow work, loopholes, wrong fixes and decisions taken without the user. Output is a verdict with evidence, never a fix.
-disable-model-invocation: true
+description: 'Use when a build has finished, or the user asks whether what was built is complete and meets Done.'
+argument-hint: "[work number]"
 ---
 
-# /A.build.review — is it really built, and is it what was asked
+Records: read ${CLAUDE_PLUGIN_ROOT}/skills/docs/SKILL.md first and follow it for every record this step reads or writes.
 
-**Place in the flow:** after the build, before verify; needs something built; produces a verdict (Sound · Sound once fixed · Shallow · Off target) with evidence, and findings that each say whose they are and where they go — never a fix and never a plan; next: Verify, or each finding by its exit (a fix item for the plan stage, a decision, a root cause, the board). See `../core/references/flow.md`.
+The last phase of the build. You already check your own work, so this lists what is expected. If an item is done, with evidence, skip it. If it is missing, do it. If it was done but not to the expectation, do it again to the expectation. The user can also run this by hand. It runs only at Phase Implement, Review_ok or pending_realign; at any other Phase say there is no build to review and stop.
 
-Runs the spine (`../core/SKILL.md`) with `../core/references/build-review.md` as its method — read it whole, it is the skill. Subject resolved chat-first (Start step 0): the feature built in this conversation, else a diff or code the user pointed at, else board features at Implement or Realign, offered by name. Plain `/A.build.review` chooses the depth itself: the tier is recomputed from what the build touched. `/A.build.review.s` (the quick check), `.m`, `.l`, `.xl` force the depth (recorded as `Tier: L (user)`).
+**Rigor** is the header's Tier, or an item's own tier where items differ. Never run lighter than that unless the user recorded a downgrade, with the reason.
 
-This file is this command's **Evaluate** step, and nothing more: run `build-review.md` §1–§8 in order, then its *Gate*, *Resolution and rounds* and *Without a plan* sections. `/A.review` reviews a plan; this reviews the build, and they are not interchangeable.
+**1. Self-check, at every rigor.**
+- **The build matches the plan.** Every Report step is built and has its Event log line. Nothing skipped, nothing extra.
+- **The verification tests were done.** The project checks and each step's check ran after the last edit to what they check, with results recorded, and none fail. Each check could fail: it does not only assert a mock or something always true. Every edited file was read back and holds the change. A failure the build caused is fixed or reported. The cap on added tests (the build skill, step 5) does not limit this review, the security check, the fresh reviewer or the known-failure look-up.
+- **The Done criteria are met.** Each Done line has the check or evidence that shows it. A line not met is named.
+
+**2. Security check, at every rigor, when the build changes a trust boundary** (who can see, do or change something; authentication, roles, permissions; outside input reaching code or storage). Every way in enforces the rule, not only the one the user sees. Nothing is returned to someone who may not see it. Outside input is validated. At L and XL the fresh reviewer does this. At S and M you do it and label it "self-checked".
+
+**3. Fresh review, at rigor L and XL** (per item). It always runs, even when the self-check already found a gap, and it runs on the build as you found it: fix nothing from the self-check until it has reported. Check that the diff command resolves, then start one subagent that never saw this chat (tools: Read, Grep, Glob; Bash only for read-only commands and the project's check). Each round is a new subagent; never resume one. Send it this brief: fill in only the <slots>, add nothing, and paste the parts it names as written. The work file's other sections (Changes, Verification, Build findings, Decisions, Event log, Current state) hold your account of the build and stay out of it.
+
+> You review a finished build you did not write. Change nothing. Read only: the sections Instructions, Clarifications, Plan head and Report of <work file>, for item <n.m> at rigor <tier>; the diff (<git diff command from the Baseline line in the Event log, or the changed paths>), traced before you open the Report: what the change does, then whether the Report says so; <.a/project.md>; the parts of <constitution.md> that bind <area>; the failure patterns for <area> in <path of the project lessons.md> and ~/.a-skill/failures/patterns.md (search both, always, even if one is empty or missing; read only the matching blocks). Run <check commands> yourself. Inspect the result itself where you can: <files, records or local app>. Report on the build as it is: <the security check, if the item changes a trust boundary>; each invariant of the falsification pass; each known failure pattern, symptom present or absent; each way work only looks done that you find. Judge only from what you opened. A Fail cites path:line or command output and names a concrete failure scenario (input, state, outcome). No Fail is a valid result: never invent one, and never talk yourself out of one you found; drop it only when evidence you read disproves it (a mitigation that reduces the risk is a note, not a disproof). Report a repeated minor finding once, and leave out what a linter or CI already enforces. A statement that something is absent lists the searches you ran. Write Not assessable when the evidence is not reachable, and say what would settle it. Your final reply is the deliverable: return text, write no file, start no subagent, and say what you were refused, skipped, worked around or could not verify; if you cannot read a file this brief names, say "incomplete review" and name it.
+> <the falsification pass and the list of ways work only looks done, as written below>
+
+With no subagent available, do the pass yourself, label it "cold self-review", and tell the user the fresh review did not run. A reviewer that fails, times out, returns nothing or cannot read a file its brief names did not review: before calling it silent, read what it did return; retry once; if it still does not review, the review did not run (see 5), never "no findings". A subagent has not seen this chat, but the host still hands it the standing instruction and memory files and the skills list (the J-121 probe: it saw them, and not the chat, hook output or git status), so label a fresh review "fresh review, host instruction files visible".
+
+**Falsification pass** (the five invariants; /a:review applies it to a plan). Each one gets exactly one of three states: Pass (no violation in the evidence available), Fail (a specific violation, with its evidence) or Not assessable (the evidence needed is not reachable). Missing evidence is never a Pass.
+1. Identity: the work was done and checked on the intended target and environment, established from a discriminating source, not from a name or memory.
+2. Evidence: every fact, number or absence the work states rests on something observed; an absence shows the search.
+3. Completion: every step marked done and every Done line is shown by an outcome observed after the last change to it. Built, verified and accepted are not confused.
+4. Authority: nothing in the work goes against or beyond the user's current instructions, their approved decisions or the project's rules: nothing widened, narrowed, withheld, reinterpreted, given a new default or decided for the user without a record of their yes. Something asked for but not built is Completion, not Authority.
+5. Sequence: no question in Clarifications that the built change depends on is still open, and no blocking decision (scope, target, ownership, architecture, acceptance) was settled by building past it.
+
+Last in the pass, look up known failures for the area (project and global patterns, as the docs skill says) and check each: its symptom present or absent, with the evidence.
+
+**Ways work only looks done:**
+- a rule in some callers, not where every caller passes;
+- a failure caught and returned as an empty or normal-looking result;
+- a special case for the reported input, the cause untouched;
+- new data handled, existing data left in the old state;
+- a check that cannot fail (asserts a mock, always true, skipped);
+- a check, fixture or threshold weakened in the same change;
+- a step marked done that the code does not do;
+- an expected value computed by the code under test;
+- debug output or temporary instrumentation left in tracked files.
+
+**4. Reconcile.** Only now compare the reviewer's results with your account. A finding with no evidence is dropped. Never lower a finding's severity.
+- A Fail on Identity, Evidence or Completion, or on the security check, in work this build did or claimed: fix it, with a check seen failing first.
+- A Fail on Authority or Sequence goes to the user as a decision.
+- A Not assessable becomes an Owner check, with what would settle it.
+- Record each Fail as a raw incident (Stage build-review), as the docs skill's Failure records say; name the pattern the incident joins, if any.
+
+After fixes, at L and XL, run the fresh reviewer once more on what changed. At most two rounds; then report what is still open.
+
+**5. Write**, under Build review in the work file, dated:
+- one line per self-check item: done earlier, done now, or gap;
+- the security check, if it ran;
+- at L and XL, each invariant's state with its evidence and the known-failure result, labelled fresh review or cold self-review.
+
+Set the header's Build review line to one of these, with the date, the round and fresh or cold self-review:
+- Sound: no Fail, nothing Not assessable.
+- Sound (Owner checks open): no Fail, the checks pass, and each Not assessable is an Owner check.
+- Sound once fixed: every Fail fixed and seen passing; any open Owner checks named.
+- Shallow: a Fail still open.
+- pending, with "review not run" or "incomplete review (<file>)": at L and XL the fresh reviewer did not review (see 3). Phase: Implement, Next: run it again; never any Sound value.
+
+At S and M the label is self-check. Show "Scope ok. Lean ok." or the finding. No gaps and no open Fail (a Fail you fixed and saw passing is not open): Phase: Review_ok, Next: /a:verify, or /a:close on the user's word. Otherwise Phase: pending_realign, Next names the first gap; list the gaps and what you did or will do about each, then stop. Only the user's yes sends it to /a:build, which adds the gaps as steps, fixes them and ends at this review again.

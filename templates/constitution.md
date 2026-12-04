@@ -1,5 +1,7 @@
 # Constitution
 
+Contents: Principles · Non-negotiables · Conventions
+
 _Standing rules every piece of work in this project is checked against. Agents read this first and never edit it; they propose wording, you add it. Keep it short: a rule earns its place when breaking it would be a defect._
 
 ## Principles

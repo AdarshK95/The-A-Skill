@@ -1,6 +1,8 @@
 # Project board
 
-_Maintained by the `/A.*` skills. Features are numbered sequentially and never reused. A session edits only its own feature's block. Re-read before writing. Dates `DD MMM YY`, times `hh:mm AM/PM`._
+Contents: In progress · Planned · Finished · Deferred · To do · Log
+
+_Maintained by the A Skill (`/a:*`). Features are numbered sequentially and never reused. A session edits only its own feature's block. Re-read before writing. Dates `DD MMM YY`, times `hh:mm AM/PM`._
 
 ## In progress
 
@@ -12,8 +14,7 @@ _One block per feature, grouped by area. Block line: `### <n> · <feature> · <t
 | # | Item | Type | Phase | Step | Status | Next |
 | --- | --- | --- | --- | --- | --- | --- |
 | 7.1 | Export endpoint | build | Closed | 4/4 | done | — |
-| 7.2 | Null range on empty filter | bugfix | Implement | 3/5 | in progress | wire route in api/index.ts |
-| handoff 1.1 | Finish the export tests | handoff | — | — | in progress | claude-7-13 Nov 26 05:40 PM, since 05:41 PM | -->
+| 7.2 | Null range on empty filter | bugfix | Implement | 3/5 | in progress | wire route in api/index.ts | -->
 
 ## Planned
 
@@ -39,32 +40,3 @@ _Same block shape as In progress; items listed with their planned steps count._
 ## Log
 
 _Dated lines about the board itself: status given, drift run, feature promoted. Newest at the bottom._
-
-## Overview
-
-_Interactive map: `/A.project.map` → `docs/map/map.html` (click an element to pull its thread)._
-
-_How the project is shaping up: its areas, the parts in each, how they connect, and the state of each. Grey planned · blue in progress · green finished · orange deferred. Each board topic is a node under its area; updated by the activity that touches it._
-
-```mermaid
-flowchart LR
-  classDef planned fill:#9e9e9e,stroke:#616161,color:#fff
-  classDef inprogress fill:#1e88e5,stroke:#1565c0,color:#fff
-  classDef finished fill:#43a047,stroke:#2e7d32,color:#fff
-  classDef deferred fill:#fb8c00,stroke:#ef6c00,color:#fff
-
-  %% One subgraph per area (from .a/project.md → areas). One node per component or
-  %% feature inside its area. One edge per dependency or data flow. Board topics
-  %% appear as nodes under their area; work inside a topic does not.
-  %% Example:
-  %% subgraph UI
-  %%   ui[Web UI]:::inprogress
-  %% end
-  %% subgraph API
-  %%   api[REST API]:::finished --> export[CSV export]:::planned
-  %% end
-  %% subgraph Data
-  %%   db[(Database)]:::finished
-  %% end
-  %% ui --> api --> db
-```

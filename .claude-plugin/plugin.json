@@ -1,6 +1,5 @@
 {
   "name": "a",
-  "version": "0.15.0",
-  "description": "The A Skill: root cause, plan, review, build, verify and close with gates, logging and a project board. Commands: /A.plan, /A.rootcause, /A.build ... (namespaced /a:A.* when installed as a plugin; run the installer for bare /A.*)",
-  "commands": "./commands/claude"
+  "description": "The A Skill: plan before you build, prove it is done, say what was not checked. A small always-on rule set and ten commands.",
+  "version": "0.2.0"
 }

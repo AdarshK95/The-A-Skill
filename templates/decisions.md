@@ -1,5 +1,7 @@
 # Decisions
 
+Contents: one entry per decision, newest at the bottom
+
 _Append-only. Why things are the way they are. One entry per decision, newest at the bottom. Agents append at every approval gate and read before proposing changes. A reversal is a new entry naming the one it reverses._
 
 <!--

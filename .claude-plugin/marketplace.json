@@ -1,13 +1,11 @@
 {
-  "name": "the-a-skill",
-  "owner": {
-    "name": "AdarshK95"
-  },
+  "name": "a-skill",
+  "owner": { "name": "AdarshK95" },
   "plugins": [
     {
       "name": "a",
       "source": "./",
-      "description": "The A Skill: a development method as /A.* commands"
+      "description": "The A Skill: plan before you build, prove it is done, say what was not checked."
     }
   ]
 }
