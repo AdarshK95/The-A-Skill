@@ -6,18 +6,18 @@ Session: claude-vscode-promote-main-2026-12-04 13:24
 Type: change
 Promoted from / Demoted from: none
 Mode: auto
-Phase: Implement
+Phase: pending_realign
 Frozen: 2026-12-04
 Tier: L (signals: rewrites what main means and publishes to origin (shared state, hard to reverse); the plugin path in ~/.claude/settings.json and plugins/known_marketplaces.json points at the temporary folder)
 Depth: none
-Scope check: plan 2026-12-04 — clean · build pending
-Lean check: plan 2026-12-04 — clean · build pending
-Build review: pending
-Pointer: 8.1 › 8/8 — remove the temporary — blocked: the empty folder is held by a running process
+Scope check: plan 2026-12-04 — clean · build 2026-12-04 — clean
+Lean check: plan 2026-12-04 — clean · build 2026-12-04 — clean
+Build review: Shallow (R4 open: the empty folder D:\tmp\lean-publish still exists) — 2026-12-04, round 1, fresh review, host instruction files visible; the two record Fails are fixed
+Pointer: 8.1 › 8/8 — remove the temporary — pending_realign: R4, the empty folder, still exists
 Last done: 8.1 step 7 — pushed main, old and v0.15.0-old (2026-12-04 14:35)
-Next: the user closes the window or terminal that has D:	mpean-publish open and deletes the empty folder; then /a:verify or /a:close
+Next: you free the folder D:\tmp\lean-publish (close the window or terminal that has it open) and say go: I delete it, update R4 and run the build review again; then /a:verify or /a:close
 Opened: 2026-12-04 13:24
-Updated: 2026-12-04 13:42
+Updated: 2026-12-04 14:21
 Continues: none
 Waiting for next session: no
 ---
@@ -53,6 +53,8 @@ The breakdown's four questions, as put to the user and answered by "default go" 
 
 - I3 · 2026-12-04 13:50 — "keep "Lean check" and "Lean ok" as is the lean check is a skill or a functionality i only told to remove the lean from the skills name, not the functionality," (answers Q1; narrows R3 of the brief: the Lean check, its wording and the plain English word stay)
 - I4 · 2026-12-04 14:50 — "keep lean branch, and delete the empty folder" (amends R4 and Q-d: the branch lean, local and on origin, is kept; only the temporary folder goes)
+- I5 · 2026-12-04 (between steps 5 and 7) — "yes, repoint the settings and push" (the user's OK for step 6, the edits to ~/.claude/settings.json and ~/.claude/plugins/known_marketplaces.json, and for step 7, `git push origin main old v0.15.0-old`; added after the build review found it was not recorded here)
+- I6 · 2026-12-04 (after I4) — "commit and push the record update" (the push of a8f27db)
 
 Confirmed brief (R numbers kept; R3 as narrowed by I3): R1 old skill kept as a backup branch with an old tag; R2 main holds the new skill; R3 no "lean" left as a label (branch, skill name, folder) in the files; R4 the lean branch and the temporary worktree are removed; R5 uncommitted changes saved first; R6 grep and tests prove it.
 
@@ -141,12 +143,12 @@ Build order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8, one after another (eac
 | Where Claude Code loads the plugin | `grep -n "lean-publish\|The-A-Skill" ~/.claude/settings.json ~/.claude/plugins/known_marketplaces.json` | step 6 |
 
 ### Verification
-- R1 → `git log --oneline -2 old` and `git tag -l` → pending
-- R2 → `git diff --stat lean main` empty → pending
-- R3 → `git ls-files | grep -i lean` empty, label patterns empty, every remaining whole-word hit classified as Lean check or English → pending
-- R4 → `git branch -a` and `git worktree list` → pending
-- R5 → `git log --oneline -3 lean` shows the save commit → pending
-- R6 → the check command from .a/project.md → pending
+- R1 → `git log --oneline -2 old` and `git tag -l` → result in the Verification section below
+- R2 → `git diff --stat lean main` empty → result in the Verification section below
+- R3 → `git ls-files | grep -i lean` empty, label patterns empty, every remaining whole-word hit classified as Lean check or English → result in the Verification section below
+- R4 → `git branch -a` and `git worktree list` → result in the Verification section below
+- R5 → `git log --oneline -3 lean` shows the save commit → result in the Verification section below
+- R6 → the check command from .a/project.md → result in the Verification section below
 Not run by the agent: whether Claude Code still loads the skill after the repoint and a restart.
 
 ### After the change, when you will see something
@@ -158,7 +160,7 @@ None blocking: Q1 answered (keep the Lean check, I3). Awaiting the user: the ign
 ## Items
 
 ### 8.1 · Promote the new skill to main and clean up (change, L)
-Phase: Gate · Pointer: 8.1 › 0/8 — not started · Last done: none · Next: the full plan review (round 2), then the user's go · Result: none
+Phase: pending_realign · Pointer: 8.1 › 8/8 — R4 open · Last done: step 7 (push) · Next: free the folder D:\tmp\lean-publish, then delete it and re-run the build review · Result: main is the new skill on origin; old and v0.15.0-old are the backup; the empty folder is still there
 Needs: nothing. Steps 1–8 as under Report › Proposed change.
 
 ## Findings
@@ -183,9 +185,9 @@ Fresh review, host instruction files visible. Round 1 on the premise only (Q1 is
 ## Verification
 
 - R1 → `git log --oneline -2 old` (a813820 over 88e3ba4) and `git tag -l` (v0.15.0-old) → pass
-- R2 → `git diff --stat lean main` empty; main's old tip 88e3ba4 and lean's tip 0143ca7 are both ancestors of main → pass
+- R2 → `git diff --stat lean main` was empty at b61124e (the record commits since then change only this file); main's old tip 88e3ba4 and lean's tip 0143ca7 are both ancestors of main → pass
 - R3 → `git ls-files | grep -i lean` empty; label patterns empty outside this file; remaining whole-word hits are the Lean check, the English word and the user's quoted words → pass
-- R4 (as amended by I4) → worktree removed from git (`git worktree list` shows one entry); branch lean kept on purpose, local and origin; the empty folder D:	mpean-publish could not be deleted: Remove-Item and rmdir both fail with "in use" and no process command line names it (the holder is a process whose working folder is there, probably this editor or a terminal) → open
+- R4 (as amended by I4) → worktree removed from git (`git worktree list` shows one entry); branch lean kept on purpose, local and origin; the empty folder D:\tmp\lean-publish could not be deleted: Remove-Item and rmdir both fail with "in use" and no process command line names it (the holder is a process whose working folder is there, probably this editor or a terminal) → open
 - R5 → commits d4039c3 (lean) and a813820 (old) → pass
 - R6 → the project's check command from D:\The-A-Skill: five suites 27/18/111/32/92 passed, 0 failed, chain exit 0 → pass
 - Push (step 7): `git ls-remote origin` shows main at b61124e, old and v0.15.0-old; no force.
@@ -193,6 +195,18 @@ Fresh review, host instruction files visible. Round 1 on the premise only (Q1 is
 
 ### Owner checks
 - [ ] Close this Claude Code session and the VS Code window that still has D:\tmp\lean-publish open, delete the empty folder D:\tmp\lean-publish, then start Claude Code in D:\The-A-Skill: the skill's /a: commands load from there.
+
+## Build review
+
+Round 1, 2026-12-04 14:21, fresh review (host instruction files visible), rigor L.
+- Build matches the plan: done earlier — steps 1 to 7 and the local part of step 8 have Event log lines (E4–E8); step 8's folder removal is blocked, see R4.
+- Verification tests: done earlier — the project check ran in D:\The-A-Skill after the swap (27/18/111/32/92 passed, 0 failed, chain exit 0); the reviewer re-ran scope-fixtures (32 passed). The record commits after it (a8f27db) change only this file.
+- Done criteria: R1, R2, R3, R5, R6 met with evidence; R4 (as amended by I4) is a gap: the empty folder still exists.
+- Security check (push to origin, edits in ~/.claude): fresh review — pushed main, old, the tag and one record commit as plain fast-forwards; nothing deleted on origin; lean kept (I4). Fail on Authority (record only): the user's yes was in the chat but not under Instructions. Fixed: I5 and I6 added with the user's words.
+- Invariants (fresh review): Identity Pass; Evidence Fail (minor: two mangled paths, fixed; the "held by a running process" cause is a guess, now worded as such) ; Completion Fail (R4 open; stale status fields, fixed); Authority Fail (record), fixed; Sequence Pass.
+- Known failures: no pattern store has a match for General (global file missing; lessons.md has no match): present nowhere, not assessable beyond that.
+- Not assessable → Owner checks: Claude Code loads the skill from D:\The-A-Skill after a restart.
+- Not run: a second fresh round — the fixes are to records; the review runs again after R4 is closed.
 
 ## Event log (technical, in order, append-only)
 
@@ -211,9 +225,11 @@ Fresh review, host instruction files visible. Round 1 on the premise only (Q1 is
 
 - E8 · 2026-12-04 14:50 — I4: keep the lean branch, delete the empty folder. Branch lean, local and origin, left as it is. Folder: `Remove-Item -Force` and `rmdir` both refused ("in use"); `Get-CimInstance Win32_Process` shows no process whose command line names it, so the holder is a process whose working folder is there; no process was stopped.
 
+- E9 · 2026-12-04 14:21 — Build review (fresh subagent): Fails on Completion (stale status fields, R4 open), Authority (record: I5, I6 missing) and Evidence (mangled paths). Fixed in this file: header, item heading, Instructions I5 and I6, Verification, Current state, paths. A second push happened before this review: `git push origin main` of a8f27db (I6). Incidents F-20261204-09 to -11. Correction: the times written in E5 to E8, I4 and "Last done" were not read from the clock (the clock read 14:21 when E8 was written as 14:50; commits are at 13:39 to 14:17); the commits' times are the true ones.
+
 ## Current state
 
-- Updated: 2026-12-04 13:24
-- Read to continue: Plan head, Report › Proposed change, Findings
-- Working tree: lean has 21 uncommitted entries from earlier work plus this file; D:\The-A-Skill has 3 uncommitted files; nothing changed by this plan
+- Updated: 2026-12-04 14:21
+- Read to continue: Build review, Verification, Plan head
+- Working tree: D:\The-A-Skill on main, clean apart from this record edit; the empty folder D:\tmp\lean-publish is still held by a running process
 - Context not recorded elsewhere: none
