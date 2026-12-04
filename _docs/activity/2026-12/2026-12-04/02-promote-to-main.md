@@ -13,9 +13,9 @@ Depth: none
 Scope check: plan 2026-12-04 — clean · build pending
 Lean check: plan 2026-12-04 — clean · build pending
 Build review: pending
-Pointer: 8.1 › 3/8 — back up the old skill on old — in progress
-Last done: 8.1 step 2 — label hits reworded, file renamed, check command passed (2026-12-04 14:10)
-Next: step 3 in D:The-A-Skill (branch old, commit its 3 files, tag v0.15.0-old)
+Pointer: 8.1 › 8/8 — remove the temporary — blocked: the empty folder is held by a running process
+Last done: 8.1 step 7 — pushed main, old and v0.15.0-old (2026-12-04 14:35)
+Next: the user closes the window or terminal that has D:	mpean-publish open and deletes the empty folder; then /a:verify or /a:close
 Opened: 2026-12-04 13:24
 Updated: 2026-12-04 13:42
 Continues: none
@@ -52,6 +52,7 @@ To continue this work, read the header, the Plan head, the top of the User summa
 The breakdown's four questions, as put to the user and answered by "default go" (I2), in the options they were offered: Q-a backup names: branch `old` and tag `v0.15.0-old`; Q-b how lean becomes main: one new commit joining both histories, no force-push (the alternative, force-pushing over origin/main, was offered and not chosen); Q-c the "lean" mentions in the _docs records: reword them all; Q-d delete origin/lean after main is pushed and checked. The brief's assumptions, confirmed the same way: the backup is a branch and a tag; lean's plugin version stays 0.2.0 (the old main said 0.15.0); the old skill's uncommitted files are committed as they are on `old`; pushes happen only after the user says so.
 
 - I3 · 2026-12-04 13:50 — "keep "Lean check" and "Lean ok" as is the lean check is a skill or a functionality i only told to remove the lean from the skills name, not the functionality," (answers Q1; narrows R3 of the brief: the Lean check, its wording and the plain English word stay)
+- I4 · 2026-12-04 14:50 — "keep lean branch, and delete the empty folder" (amends R4 and Q-d: the branch lean, local and on origin, is kept; only the temporary folder goes)
 
 Confirmed brief (R numbers kept; R3 as narrowed by I3): R1 old skill kept as a backup branch with an old tag; R2 main holds the new skill; R3 no "lean" left as a label (branch, skill name, folder) in the files; R4 the lean branch and the temporary worktree are removed; R5 uncommitted changes saved first; R6 grep and tests prove it.
 
@@ -179,6 +180,20 @@ Fresh review, host instruction files visible. Round 1 on the premise only (Q1 is
 - F9 · Nit — the "search D:\tmp for other mentions" was not a step and times out. FIX: dropped; the VS Code user settings are read in step 6 instead; other places in D:\tmp are named as not touched.
 - Invariants (round 2): Identity Pass; Evidence Pass; Completion Fail → fixed by F5; Authority Pass; Sequence Fail → fixed by F6 (and F7's order). A third round is not needed for these text changes unless you want one.
 
+## Verification
+
+- R1 → `git log --oneline -2 old` (a813820 over 88e3ba4) and `git tag -l` (v0.15.0-old) → pass
+- R2 → `git diff --stat lean main` empty; main's old tip 88e3ba4 and lean's tip 0143ca7 are both ancestors of main → pass
+- R3 → `git ls-files | grep -i lean` empty; label patterns empty outside this file; remaining whole-word hits are the Lean check, the English word and the user's quoted words → pass
+- R4 (as amended by I4) → worktree removed from git (`git worktree list` shows one entry); branch lean kept on purpose, local and origin; the empty folder D:	mpean-publish could not be deleted: Remove-Item and rmdir both fail with "in use" and no process command line names it (the holder is a process whose working folder is there, probably this editor or a terminal) → open
+- R5 → commits d4039c3 (lean) and a813820 (old) → pass
+- R6 → the project's check command from D:\The-A-Skill: five suites 27/18/111/32/92 passed, 0 failed, chain exit 0 → pass
+- Push (step 7): `git ls-remote origin` shows main at b61124e, old and v0.15.0-old; no force.
+- Settings (step 6): `grep -c lean-publish` is 0 in ~/.claude/settings.json and ~/.claude/plugins/known_marketplaces.json; both parse as JSON.
+
+### Owner checks
+- [ ] Close this Claude Code session and the VS Code window that still has D:\tmp\lean-publish open, delete the empty folder D:\tmp\lean-publish, then start Claude Code in D:\The-A-Skill: the skill's /a: commands load from there.
+
 ## Event log (technical, in order, append-only)
 
 - E1 · 2026-12-04 13:24 — User asked: "make the current the A skill as old and put it in a new branch and the currently skill should be in the main and remove the lean tag … no temporary folder no workarounds nothing"; confirmed the brief with "default go".
@@ -191,6 +206,10 @@ Fresh review, host instruction files visible. Round 1 on the premise only (Q1 is
 - E5 · 2026-12-04 13:58 — Review round 2 (full, fresh subagent): F5–F7 Major, F8–F9 Nit, all folded into the plan; incidents F-20261204-06..08; Q2 decided (.git/info/exclude). Step 1 done: commit d4039c3 on lean, working tree clean. Step 2 started: path mentions of the temporary folder and "on branch lean" in the records reworded (sed on tmp.lean-publish, 9 files); .a/project.md:8 now D:\The-A-Skill.
 
 - E6 · 2026-12-04 14:10 — Step 2 done: `git ls-files | grep -i lean` empty; label patterns empty outside this file; remaining whole-word hits are the Lean check, the English word (hooks/start.sh:6, skills/plan/SKILL.md:74, "lean cluster", "I lean to") and the user's quoted words; check command: all six suites passed (last: 92 passed, 0 failed). Changes: .a/project.md:8, 9 record files (old folder path), feature file renamed to 02-promote-to-main.md with ledger, board and F-20261204-05..08 Work lines.
+
+- E7 · 2026-12-04 14:40 — Steps 3 to 7 done. Step 3: branch old at a813820 (3 uncommitted files committed), tag v0.15.0-old. Step 4: main tip noted 88e3ba4; `.git/info/exclude` got _footprint/ and "gpt and gemini review.md" (Q2); merge -s ours, tree replaced by lean 0143ca7, commit b61124e; `git diff lean main` empty. Step 5: check command passed. Step 6: settings.json:259 and known_marketplaces.json:5,7 repointed on the user's yes. Step 7: `git push origin main old v0.15.0-old` (main 88e3ba4..b61124e, no force). Step 8 so far: the old folder had no changes and no ignored files; `git worktree remove` dropped the worktree but Windows refused to delete the folder (in use); `git branch -d lean` refused (lean is merged into main but not into origin/lean, which still has 5938b23). Waiting for the user on the origin/lean delete.
+
+- E8 · 2026-12-04 14:50 — I4: keep the lean branch, delete the empty folder. Branch lean, local and origin, left as it is. Folder: `Remove-Item -Force` and `rmdir` both refused ("in use"); `Get-CimInstance Win32_Process` shows no process whose command line names it, so the holder is a process whose working folder is there; no process was stopped.
 
 ## Current state
 
