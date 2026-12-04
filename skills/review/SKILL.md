@@ -21,14 +21,14 @@ An independent reviewer of the plan that never saw this chat. Plan only: the bui
 0. Premise: the plan rests on a verified cause or fact, and its scope is the user's words in Instructions and Clarifications, not a handoff or the planner's idea. This holds for a design the user supplied too.
 1. Goal, Constraints and Done fit together, and each Done line can actually be checked.
 2. Every step traces to the Goal, and every Done line is covered by a step.
-3. The plan fits the code as it is: nothing it relies on is missing, nothing it changes breaks a caller, and every "does not exist", "only" or "never" it states shows its search. A file the plan says it will create is not a missing-file finding; a defect the plan itself mandates is reported and labelled plan-mandated.
+3. The plan fits the code as it is: nothing it relies on is missing, nothing it changes breaks a caller, and every "does not exist", "only" or "never" it states shows its search, and a plan that runs beside an existing system lists its Neighbour read (none listed is a finding). A file the plan says it will create is not a missing-file finding; a defect the plan itself mandates is reported and labelled plan-mandated.
 4. Every Instruction and Clarifications answer is honoured.
-5. Lean: nothing duplicates what exists.
+5. Lean: nothing duplicates what exists, and no step or check goes beyond what a Done line needs.
 6. Security, at any rigor, when the plan changes a trust boundary (who can see, do or change something; outside input reaching code or storage): every way in enforces the rule, nothing is returned to someone who may not see it, outside input is validated.
 7. Known failures: each pattern for the area, project and global, and whether the plan would repeat its symptom.
 8. The five invariants. Each gets exactly one of Pass (no violation in the evidence available), Fail (a specific violation, with its evidence) or Not assessable (the evidence needed is not reachable; say what would settle it). Missing evidence is never a Pass.
    - Identity: the plan names the target and environment it changes and checks, from a source that tells them apart, not from a name or memory.
-   - Evidence: every fact, number or absence the plan relies on is cited, or marked unverified.
+   - Evidence: every fact, number or absence the plan relies on is cited, or marked unverified; a fact about a running system is cited from a read taken in this round, not from a record.
    - Completion: every Done line has a check that can fail and runs after the last change.
    - Authority: nothing goes against or beyond the user's instructions, their approved decisions or the project's rules; nothing is decided for the user without a record of their yes.
    - Sequence: the plan does not build on an answer to a question that is still open.
@@ -42,8 +42,8 @@ An independent reviewer of the plan that never saw this chat. Plan only: the bui
 - Do not add context to the plan only to satisfy a reviewer, and do not contest a comprehension gap: rewrite the plan until it reads.
 - DECLINE: only when the user says so; record it in <docs>/deferred-decisions.md with the user's words, the reason and the condition that reopens it.
 - Never lower a finding's severity.
-- Each Blocker or Major that is not contested away is a plan failure: record it as a raw incident (Stage review), as the docs skill's Failure records say.
+- Each Blocker or Major that is not contested away is a plan failure: record it as a raw incident (Stage review), as the docs skill's Failure records say; name the pattern the incident joins, if any.
 
-After FIXes to a Blocker or Major, run one more fresh round on what changed. At most two rounds; when the second is not clean, propose splitting the work instead of a third.
+After FIXes to a Blocker or Major, run one more fresh round on what changed. At most two rounds; when the second is not clean, propose splitting the work into Items instead of a third.
 
 "Not run", "incomplete" and a failed reviewer never mean "no findings".

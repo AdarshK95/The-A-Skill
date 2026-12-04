@@ -21,3 +21,27 @@ Instead: <what to do next time>
 Retire when: <the condition under which this is no longer needed — a check exists, a rule is in the constitution, the module is gone>
 Activity: <feature file>
 -->
+
+## P-1 · A change written at one place without reading the other places that say or read the same thing · skills and plans
+Symptom: a new rule, claim or marker contradicts or is never read by another file (a sentence elsewhere says the opposite; a marker is written where the reader does not look; a cap copied bare; a plan edits a file outside code_scope; a claim about another system never checked against its own file)
+Check: before writing it, search the whole repository for the topic's words and list every file that says or reads it; check each file a step names against code_scope; for a marker, name the file and section that reads it
+Cause: the change was written from the one place the author was looking at, without a search for the other sentences, readers and constraints on the same topic · CONFIRMED
+Incidents: F-20261203-03, F-20261203-04, F-20261203-07, F-20261203-09, F-20261203-10, F-20261203-13, F-20261203-14, F-20261203-16
+Count: 8 · Last seen: 2026-12-03
+Retire when: a plan-review check (or a hook) searches for other text on a changed topic automatically
+
+## P-2 · A new rule or branch written for the normal case only · skills and installer
+Symptom: a new rule or branch leaves out a case: what lifts a gate, a fix made without a failing check, a revision's Done lines applied to unbuilt items, a restore branch without the guard the old branch had
+Check: for each new rule list the edge cases (lifted, skipped, partial, an old guard) and write what happens in each before showing it
+Cause: the rule was worded for the normal case, and its neighbours' guards and exits were not copied or considered · CONFIRMED
+Incidents: F-20261203-06, F-20261203-08, F-20261203-11, F-20261203-12
+Count: 4 · Last seen: 2026-12-03
+Retire when: the skills carry a standing edge-case check in plan self-check, seen to catch one
+
+## P-3 · A record or a check not re-read after an edit batch · records and tests
+Symptom: the header, Current state and older Verification lines disagree after a step, or a pin stays green after one of its sentences is removed
+Check: after each batch re-read Pointer, Updated, Current state and the Verification history together; count how often a pin's fragment occurs before trusting it, and see it fail
+Cause: only the fields the author had in mind were updated, and the short pin fragment was never counted in the file · CONFIRMED
+Incidents: F-20261203-15, F-20261203-17
+Count: 2 · Last seen: 2026-12-03
+Retire when: a hook or script keeps the header and Current state in step; pins are checked for unique matches

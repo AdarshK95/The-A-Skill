@@ -7,3 +7,7 @@ _One row per feature file, added at creation, status edited in place as it chang
 | Date | # | Feature file | Work item | Summary (plain English) | Status |
 | --- | --- | --- | --- | --- | --- |
 | 03 Dec 26 | 2 | 2026-12-03/01-contents-block-for-code-files.md | not tracked | Contents block for code files, kept by hooks, with a checked cheap-model repair | Clarify |
+| 03 Dec 26 | 3 | 2026-12-03/02-skill-lessons-from-cognee-comparison.md | not tracked | Seven changes to the A Skill from the with-skill versus no-skill comparison: fix first, split first, no stale facts, read the neighbour, one failure pattern, own logs first, two status lines | Closed |
+| 03 Dec 26 | 4 | 2026-12-03/03-skill-rules-from-ml-failure-report.md | not tracked | Three skill rules from the ML failure report: no silent deviation, checks stop at the plan, a real cause in failure records | Stopped (merged into 3) |
+| 03 Dec 26 | 5 | 2026-12-03/04-guard-scope-and-skill-contracts.md | not tracked | Three hooks from gstack: ask before destructive commands, ask before edits outside code_scope, block a skill that skips its required output; each prints a line when it acts | Closed |
+| 03 Dec 26 | 6 | 2026-12-03/05-phase-flow-review-ok-pending-realign.md | not tracked | After the build review the work is Review_ok (clean) or pending_realign (issues, waits for your yes, then build); close only at Review_ok | Closed |

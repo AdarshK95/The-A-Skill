@@ -1,5 +1,6 @@
 #!/bin/bash
-# Shared helpers for the learning hooks. Sourced, never run. Bash builtins only.
+# Shared helpers for the learning hooks, and the JSON and path helpers of guard.sh and scope.sh. Sourced, never run.
+# Bash builtins only.
 # The learning folder is at the user level, so what is learned carries across projects:
 #   <claude folder>/a-skill/learning/
 #     analysed.md      the analysis of each correction incident, with what it concluded and decided (kept)
@@ -19,6 +20,51 @@ learn_init() {
 
 # learn_esc <text>: JSON-escapes into REPLY
 learn_esc() { REPLY=${1//\\/\\\\}; REPLY=${REPLY//\"/\\\"}; REPLY=${REPLY//$'\n'/\\n}; REPLY=${REPLY//$'\r'/}; REPLY=${REPLY//$'\t'/ }; }
+
+# json_str <json> <key>: REPLY = the decoded JSON string value of the first "<key>": "..." in the text; returns 1 if
+# absent. Escaped quotes and backslashes are decoded, so a value that holds \" is read whole (also used by guard.sh
+# and scope.sh).
+json_str() {
+  local v=$1
+  [[ $v == *"\"$2\""* ]] || { REPLY=""; return 1; }
+  v=${v#*\"$2\"}; v=${v#*:}; v=${v#"${v%%[! ]*}"}
+  # not a string (null, a number, an object): absent, never the next key's text
+  [[ ${v:0:1} == '"' ]] || { REPLY=""; return 1; }
+  v=${v:1}
+  v=${v//\\\\/$'\x01'}; v=${v//\\\"/$'\x02'}
+  v=${v%%\"*}
+  v=${v//\\n/$'\n'}; v=${v//\\t/ }; v=${v//\\r/}; v=${v//\\\//\/}
+  v=${v//$'\x02'/\"}; v=${v//$'\x01'/\\}
+  REPLY=$v
+}
+
+# path_norm <path>: REPLY = the path with / separators, a \\?\ prefix dropped (\\?\UNC\s\x is //s/x), ~ expanded,
+# /d/x as d:/x with the drive letter lowercased (the rest keeps its case), //server/share kept, . and empty parts
+# dropped, .. resolved, no trailing /. On a Windows path (drive or //server) a :stream suffix and the trailing dots and
+# spaces Windows drops from a name are dropped too, so x/../.a/./project.md.::$DATA is .a/project.md.
+path_norm() {
+  local p=${1//\\//} pre="" s segs=() out=()
+  if [[ ${p:0:8} == "//?/UNC/" || ${p:0:8} == "//?/unc/" ]]; then p="//${p:8}"
+  elif [[ ${p:0:4} == "//?/" || ${p:0:4} == "//./" ]]; then p=${p:4}; fi
+  [[ ${p:0:2} == "~/" || $p == "~" ]] && p="${HOME//\\//}${p:1}"
+  if [[ ${p:0:2} == "//" ]]; then pre="//"; p=${p:2}
+  else
+    if [[ $p =~ ^/([a-zA-Z])/(.*)$ ]]; then p="${BASH_REMATCH[1]}:/${BASH_REMATCH[2]}"; fi
+    if [[ $p =~ ^([a-zA-Z]):(.*)$ ]]; then pre="${BASH_REMATCH[1],,}:"; p=${BASH_REMATCH[2]}; fi
+    [[ ${p:0:1} == / ]] && pre="$pre/"
+  fi
+  IFS=/ read -ra segs <<< "$p"
+  for s in "${segs[@]}"; do
+    # a Windows path (drive or \\server\share): a :stream suffix and trailing dots and spaces are not part of the name
+    if [[ $pre == ?:* || $pre == // ]]; then s=${s%%:*}; while [[ $s == *[.\ ] && $s != . && $s != .. ]]; do s=${s%?}; done; fi
+    case "$s" in
+      ''|.) ;;
+      ..) if [ "${#out[@]}" -gt 0 ] && [ "${out[-1]}" != .. ]; then unset 'out[-1]'; elif [ -z "$pre" ]; then out+=(..); fi;;
+      *) out+=("$s");;
+    esac
+  done
+  local IFS=/; REPLY="$pre${out[*]}"
+}
 
 # learn_norm <text>: REPLY = the text made comparable. Fenced code and inline code are removed (an unclosed fence runs
 # to the end), then: lowercase; curly apostrophes and apostrophes removed (didn't = didnt); "did not", "do not",

@@ -13,6 +13,6 @@ Symptom: <one searchable line>
 Expected: <expected>
 Actual: <actual>
 Evidence: <path:line, command and output, or log line>
-Cause: <cause> · <CONFIRMED | LIKELY | HYPOTHESIS>
+Cause: <the specific wrong assumption or action, not "a mistake"> · <CONFIRMED | LIKELY | HYPOTHESIS>
 Resolution: <what was done, or none yet>
 Recurrence: <first | repeat of P-<n> or F-<id>>

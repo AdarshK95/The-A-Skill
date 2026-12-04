@@ -6,13 +6,13 @@ argument-hint: "[work number]"
 
 Records: read ${CLAUDE_PLUGIN_ROOT}/skills/docs/SKILL.md first and follow it for every record this step reads or writes.
 
-The last phase of the build. You already check your own work, so this lists what is expected. If an item is done, with evidence, skip it. If it is missing, do it. If it was done but not to the expectation, do it again to the expectation. The user can also run this by hand. It runs only at Phase Implement, Realign or Verified; at any other Phase say there is no build to review and stop.
+The last phase of the build. You already check your own work, so this lists what is expected. If an item is done, with evidence, skip it. If it is missing, do it. If it was done but not to the expectation, do it again to the expectation. The user can also run this by hand. It runs only at Phase Implement, Review_ok or pending_realign; at any other Phase say there is no build to review and stop.
 
 **Rigor** is the header's Tier, or an item's own tier where items differ. Never run lighter than that unless the user recorded a downgrade, with the reason.
 
 **1. Self-check, at every rigor.**
 - **The build matches the plan.** Every Report step is built and has its Event log line. Nothing skipped, nothing extra.
-- **The verification tests were done.** The project checks and each step's check ran after the last edit to what they check, with results recorded, and none fail. Each check could fail: it does not only assert a mock or something always true. Every edited file was read back and holds the change. A failure the build caused is fixed or reported.
+- **The verification tests were done.** The project checks and each step's check ran after the last edit to what they check, with results recorded, and none fail. Each check could fail: it does not only assert a mock or something always true. Every edited file was read back and holds the change. A failure the build caused is fixed or reported. The cap on added tests (the build skill, step 5) does not limit this review, the security check, the fresh reviewer or the known-failure look-up.
 - **The Done criteria are met.** Each Done line has the check or evidence that shows it. A line not met is named.
 
 **2. Security check, at every rigor, when the build changes a trust boundary** (who can see, do or change something; authentication, roles, permissions; outside input reaching code or storage). Every way in enforces the rule, not only the one the user sees. Nothing is returned to someone who may not see it. Outside input is validated. At L and XL the fresh reviewer does this. At S and M you do it and label it "self-checked".
@@ -28,7 +28,7 @@ With no subagent available, do the pass yourself, label it "cold self-review", a
 1. Identity: the work was done and checked on the intended target and environment, established from a discriminating source, not from a name or memory.
 2. Evidence: every fact, number or absence the work states rests on something observed; an absence shows the search.
 3. Completion: every step marked done and every Done line is shown by an outcome observed after the last change to it. Built, verified and accepted are not confused.
-4. Authority: nothing in the work goes against or beyond the user's current instructions, their approved decisions or the project's rules: nothing widened, narrowed, reinterpreted, given a new default or decided for the user without a record of their yes. Something asked for but not built is Completion, not Authority.
+4. Authority: nothing in the work goes against or beyond the user's current instructions, their approved decisions or the project's rules: nothing widened, narrowed, withheld, reinterpreted, given a new default or decided for the user without a record of their yes. Something asked for but not built is Completion, not Authority.
 5. Sequence: no question in Clarifications that the built change depends on is still open, and no blocking decision (scope, target, ownership, architecture, acceptance) was settled by building past it.
 
 Last in the pass, look up known failures for the area (project and global patterns, as the docs skill says) and check each: its symptom present or absent, with the evidence.
@@ -48,7 +48,7 @@ Last in the pass, look up known failures for the area (project and global patter
 - A Fail on Identity, Evidence or Completion, or on the security check, in work this build did or claimed: fix it, with a check seen failing first.
 - A Fail on Authority or Sequence goes to the user as a decision.
 - A Not assessable becomes an Owner check, with what would settle it.
-- Record each Fail as a raw incident (Stage build-review), as the docs skill's Failure records say.
+- Record each Fail as a raw incident (Stage build-review), as the docs skill's Failure records say; name the pattern the incident joins, if any.
 
 After fixes, at L and XL, run the fresh reviewer once more on what changed. At most two rounds; then report what is still open.
 
@@ -64,4 +64,4 @@ Set the header's Build review line to one of these, with the date, the round and
 - Shallow: a Fail still open.
 - pending, with "review not run" or "incomplete review (<file>)": at L and XL the fresh reviewer did not review (see 3). Phase: Implement, Next: run it again; never any Sound value.
 
-At S and M the label is self-check. Show "Scope ok. Lean ok." or the finding. No gaps and no open Fail: Phase: Realign. Otherwise Phase: Implement, Next names the first gap; list the gaps and what you did or will do about each.
+At S and M the label is self-check. Show "Scope ok. Lean ok." or the finding. No gaps and no open Fail (a Fail you fixed and saw passing is not open): Phase: Review_ok, Next: /a:verify, or /a:close on the user's word. Otherwise Phase: pending_realign, Next names the first gap; list the gaps and what you did or will do about each, then stop. Only the user's yes sends it to /a:build, which adds the gaps as steps, fixes them and ends at this review again.

@@ -25,6 +25,7 @@ The work file is the only record that carries the work across /clear. Do not wri
    - Read to continue: the exact headings beyond the header, Plan head and User summary top that the next session must read, and how to prove the whole work end to end (or where that check is written).
    - Working tree: clean, or the exact files still modified or untracked.
    - Context not recorded elsewhere, or "none".
+   - No live value in Current state or anywhere else: write the command that reads a fact about a running system (a process, port, lock, version, service state), never its value.
 5. **Check it cold.** As if you had no memory of this chat, read only the header, Contents, Plan head, the User summary's top lines and Current state, and confirm every heading named in Read to continue exists. Then confirm:
    - each Current state line appears once (replaced, not added again);
    - the header, the board, the ledger and git status agree;
