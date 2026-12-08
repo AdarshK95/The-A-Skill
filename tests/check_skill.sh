@@ -209,6 +209,12 @@ skills/commit-push/SKILL.md|ask once whether they go with this push
 skills/commit-push/SKILL.md|A file among them that looks like a secret stops the run
 skills/commit-push/SKILL.md|On "no", stop: nothing is pushed
 skills/commit-push/SKILL.md|switch back to the branch the run started on
+skills/commit-triage/SKILL.md|Keep Copilot's own severity, title and order
+skills/commit-triage/SKILL.md|#discussion_r<comment id>
+skills/commit-triage/SKILL.md|### #<n> · <Copilot severity> · <Copilot title> · <Scope> · <Size>
+skills/commit-triage/SKILL.md|three levels deep, vertically and horizontally
+skills/commit-triage/SKILL.md|never a patch on the symptom, also for a quick fix
+skills/commit-triage/SKILL.md|from the current code, not from Copilot's text
 PINS
 )
 while IFS='|' read -r file text; do

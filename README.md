@@ -25,7 +25,7 @@ Settings per project: a `commit:` block in `.a/project.md`, or a `## Commit` sec
 | `/a:commit-push` | commit the session's files and push; asks the branch when you named none, checks its name against the rules before the push, never pushes to a protected branch, leaves secret files out |
 | `/a:commit-pr` | open the pull request, or reuse the open one, and ask Copilot to review the new commit |
 | `/a:commit-wait` | wait for the review in the background (no waiting in the chat); the agent is woken when it lands, times out or fails |
-| `/a:commit-triage` | judge each Copilot comment against the code: this change, ours, or someone else's; cause and an own fix for ours, with quick fix or fix with a plan; stops for your answer |
+| `/a:commit-triage` | judge each Copilot comment against the code; one section per issue in Copilot's order, headed with Copilot's severity and title, the scope (this commit, ours, not ours) and the size (Quick fix, Medium, Major refactor): the issue and its root cause (traced three levels up, down and across), how users feel it, the robust fix, an end-to-end test, the experience after, and a recommendation; stops for your answer |
 
 ### Whole-project review (one dormant skill: runs only when you type it, read-only)
 

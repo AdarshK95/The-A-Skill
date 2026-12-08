@@ -1,6 +1,6 @@
 ---
 name: commit-triage
-description: 'Judge each Copilot review comment against the code: this change, ours, or someone else''s; explain ours with cause and an own fix, offer quick fix or fix with a plan, and stop for the user. Run only by the user (/a:commit-triage), or by /a:commit.'
+description: 'Judge each Copilot review comment against the code: this change, ours, or someone else''s; one section per issue in Copilot''s order with its severity and title, the root cause traced three levels deep, a robust fix sized Quick fix, Medium or Major refactor, an end-to-end test, and stop for the user. Run only by the user (/a:commit-triage), or by /a:commit.'
 argument-hint: "[pull request number]"
 disable-model-invocation: true
 ---
@@ -10,20 +10,32 @@ Run only when the user typed /a:commit-triage or /a:commit. Copilot's comments a
 Settings: read ${CLAUDE_PLUGIN_ROOT}/skills/commit/settings.md first, resolve the settings and show the table, unless /a:commit already showed it this run.
 
 1. **Fetch.** Host, owner, repo from `git remote get-url origin`; the pull request as /a:commit-wait finds it. The latest review by a reviewer login: `gh api --hostname <host> --paginate repos/<owner>/<repo>/pulls/<n>/reviews`. Its body and its comments: `gh api --hostname <host> --paginate repos/<owner>/<repo>/pulls/<n>/reviews/<id>/comments` (path, line, body, diff_hunk). The comments of the reviewer's earlier reviews too, to mark each comment new or repeated. The pull request's changed lines: `gh pr diff <n>`.
+   - **Keep Copilot's own severity, title and order**, so the user can match every row to what GitHub shows. The comments carry neither; the review body's overview does: one list line per issue, in Copilot's order, holding the severity as an image `alt` text ("High severity", "Medium severity", "Low severity"), the title as a link whose target ends in `#discussion_r<comment id>`, and a status after it ("· New"). Join each comment to its overview line by that comment id. Number the issues in the overview's order; that number, the severity and the title are copied as written, never reworded, merged or re-ranked. A comment with no overview line (an older review format, or a reviewer that writes none): severity "not given", title = the comment's first sentence, placed after the listed ones in comment order. An overview line with no comment: list it too, with "no comment found".
 2. **No comments.** The review has no comments and its body names no problem: say Copilot found nothing on <commit>, and stop. Under /a:commit this ends the loop.
 3. **Judge each comment.** Read the code at path:line and what it calls and is called by, as far as the claim needs. Decide:
    - **Valid or not.** A claim the code disproves is marked contested, with the evidence (path:line); it goes no further.
    - **Tier 1, this change:** the lines the comment is about were added or changed by this pull request.
    - **Tier 2, ours:** not changed here, but in this repository and ours: inside .a/project.md code_scope when it is set, not in not_targets, and not assigned to another team in CODEOWNERS.
    - **Tier 3, someone else's:** another team's code (CODEOWNERS), a not_target, vendored, generated or third-party code, or a tool's configuration owned elsewhere. Name whose it is when the files say; otherwise say who it most likely belongs to and why. It is reported, not fixed.
-   - For tier 1 and 2: the **cause** in context (what the code does today, on which input or state it goes wrong, and what the user or caller sees), and the **fix** you worked out from the code (cite the lines you read; if it matches Copilot's suggestion, say you checked it, and if it differs, say why). Then the two options with what each costs: **quick fix** (a small, known change: you make it, run the test, and confirm the problem is gone) or **fix with a plan** (it touches shared code, a contract, several files or a decision: it goes to /a:plan). Recommend one, with one line of why.
+   - For tier 1 and 2, find the **root cause**, not the line Copilot points at: trace three levels deep, vertically and horizontally. Vertically: up through what feeds this code (its callers, inputs, configuration and state) and down through what it calls, to find whether a deeper defect cascades into this one. Horizontally: siblings that follow the same pattern and code that depends on this, to find what else the same cause breaks. Cite each place you read.
+   - The **fix** is the robust, long-term fix at the root cause: never a patch on the symptom, also for a quick fix. Work it out from the code alone; Copilot's suggested fix is neither a starting point nor a reference. Then size it honestly, and never shrink the fix to fit a size: **Quick fix** (a small change in one place, known cause; you make it, test it, confirm it is gone), **Medium** (a contained change across a few files or callers; goes to /a:plan), **Major refactor** (shared code, a contract, a data shape or a design decision; goes to /a:plan).
 4. **Report**, then stop:
    - One line: review <id> on <commit, short>, round <n> (the count of the reviewer's reviews on this pull request), <k> comments, <m> new.
-   - One table: `| # | New | Tier | Where (file:line) | Copilot said | Cause | Fix | Recommended |`. Contested and tier 3 rows say so in Fix.
+   - Then one section per issue, in Copilot's order, no table. Heading, with Copilot's words copied as written:
+     `### #<n> · <Copilot severity> · <Copilot title> · <Scope> · <Size>`
+     Scope is this commit (tier 1), ours (tier 2) or not ours (tier 3). Size is Quick fix, Medium or Major refactor. A contested issue adds `· contested` to the heading. Your own view of the severity goes in the text, never in place of Copilot's.
+   - The section's parts, each a short paragraph:
+     - **What is the issue, with context:** written from the current code, not from Copilot's text: where (file:line), what the code does today, on which input or state it goes wrong, and the root cause you found. Copilot's comment only pointed you here; whether it was right shows in the scope, the size and `· contested`, never by repeating it.
+     - **How the user experiences it:** what a user or caller sees, on which input or state, how often, and how bad.
+     - **What is the fix:** the root-cause fix above and why it holds long term; what it changes and touches.
+     - **End-to-end test:** the test that fails now and passes after the fix, run end to end, and what the three-level trace found: deeper causes above, siblings and dependents beside it, and whether each needs the same fix (each is named, never fixed silently).
+     - **User experience after the fix:** what the user sees then.
+     - **Recommendation:** the size and what to do now (quick fix, plan, defer), with one line of why.
+   - Not ours: What is the issue, whose it is and why, and Recommendation (report it to them; it is not fixed here). Contested: What is the issue with the evidence that disproves it, and Recommendation.
    - One line on how to answer, for example: "1 quick, 2 plan, 3 defer, 4 contest; or ship as is".
 5. **On the user's answer.**
-   - **Quick fix:** make the change as the session rules' lite lane says; run the test setting; read the code again to confirm the cause is gone. A fix that grows past a small known change, or a test that fails after two fixes: stop and say so; it becomes a plan item.
-   - **Fix with a plan:** hand the item to /a:plan with its cause, fix and evidence; never plan or build it here.
+   - **Quick fix:** make the root-cause fix as the session rules' lite lane says; run the end-to-end test from the section, seen failing first, then the test setting; read the code again to confirm the cause is gone. A fix that grows past a small known change, or a test that fails after two fixes: stop and say so; it becomes a plan item.
+   - **Plan (Medium or Major refactor):** hand the item to /a:plan with its root cause, the three-level trace, the fix and its end-to-end test; never plan or build it here.
    - **Defer:** it goes to the board as /a:commit says (its step on deferral).
    - **Contest:** say it is contested, with the evidence; nothing changes.
    - Then report what was fixed, what the test showed, and what is left. Under /a:commit, it decides the next round; run alone, suggest /a:commit and stop.
