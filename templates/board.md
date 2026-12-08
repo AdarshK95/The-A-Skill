@@ -37,6 +37,13 @@ _Same block shape as In progress; items listed with their planned steps count._
 | Item | Due | Added | Notes |
 | --- | --- | --- | --- |
 
+### Copilot review
+
+_Review items deferred by /a:commit ("ship as is"), one row each, added by /a:commit; cleared by you when fixed._
+
+| Item | Pull request | Tier | Where | Added | Notes |
+| --- | --- | --- | --- | --- | --- |
+
 ## Log
 
 _Dated lines about the board itself: status given, drift run, feature promoted. Newest at the bottom._

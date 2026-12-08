@@ -162,6 +162,60 @@ done <<< "$pins3"
 # feature 6: the old phase names are gone (only the two legacy lines in hooks/start.sh may name them)
 if grep -rnE "Phase[: ]+[^.]{0,80}(Realign|Verified)|Realign, Verified|Realign or Verified|Realign\*\)|Verified\*\)" "$root/skills" "$root/hooks" "$root/README.md" "$root/templates" 2>/dev/null | grep -vE "hooks/start\.sh:[0-9]+: +Realign\*\|Verified\*\)" | grep -q .; then bad "feature 6: an old phase name (Realign or Verified as a Phase) is still in skills, hooks, templates or README"; fi
 
+# feature 10: the commit loop. Every commit skill is typed only, and its safety sentences stay.
+for n in commit commit-push commit-pr commit-wait commit-triage; do
+  f="$root/skills/$n/SKILL.md"; rel="skills/$n/SKILL.md"
+  [ -f "$f" ] || { bad "$rel is missing"; continue; }
+  sed -n '2,12p' "$f" | grep -qx 'disable-model-invocation: true' || bad "$rel: disable-model-invocation: true is missing (it pushes or acts on the pull request: typed only)"
+  grep -qF "Run only when the user typed /a:$n" "$f" || bad "$rel: typed-only sentence missing"
+  grep -qF 'skills/commit/settings.md first' "$f" || [ "$n" = commit ] || bad "$rel does not read skills/commit/settings.md first"
+done
+pins10=$(cat <<'PINS'
+skills/commit/settings.md|The project wins.
+skills/commit/settings.md|This wins over the project CLAUDE.md.
+skills/commit/SKILL.md|never merge, never force-push, never push to a protected branch
+skills/commit/SKILL.md|Add rows only; never edit another section.
+skills/commit-push/SKILL.md|never merge, never push to a protected branch, never use --force or --force-with-lease
+skills/commit-push/SKILL.md|A name that fails is never pushed
+skills/commit-push/SKILL.md|Never print its content.
+skills/commit-push/SKILL.md|Never delete a branch that holds a commit.
+skills/commit-push/SKILL.md|only while its tip still equals the commit it was created from
+skills/commit-pr/SKILL.md|never merge it, never close it, never approve it
+skills/commit-pr/SKILL.md|asks again for every new commit
+skills/commit-wait/SKILL.md|Never wait in a loop in the chat
+skills/commit-wait/SKILL.md|say so in one line and do nothing else
+skills/commit-triage/SKILL.md|Never apply Copilot's suggestion as written
+skills/commit-triage/SKILL.md|Change nothing until the user answers.
+skills/commit-triage/SKILL.md|Every run ends in a hard stop at the report.
+templates/board.md|### Copilot review
+templates/project.md|commit: (optional
+skills/docs/SKILL.md|Copilot review table
+PINS
+)
+while IFS='|' read -r file text; do
+  [ -n "$file" ] || continue
+  grep -qF -- "$text" "$root/$file" 2>/dev/null || bad "feature 10 sentence missing from $file: $text"
+done <<< "$pins10"
+for k in pr_target base protected branch_pattern branch_template message pr_template reviewer reviewer_request review_timeout review_interval test stage; do
+  grep -q "^| $k |" "$root/skills/commit/settings.md" 2>/dev/null || bad "skills/commit/settings.md: key $k missing from its table"
+done
+[ -x "$root/skills/commit-wait/scripts/wait-review.sh" ] || [ -f "$root/skills/commit-wait/scripts/wait-review.sh" ] || bad "skills/commit-wait/scripts/wait-review.sh is missing"
+# every gh api call in the commit skills names the remote's host (gh defaults to github.com)
+grep -n 'gh api' "$root"/skills/commit/settings.md "$root"/skills/commit*/SKILL.md 2>/dev/null | grep -v -- '--hostname' | while IFS= read -r l; do echo "FAIL  gh api without --hostname: ${l#$root/}"; done | grep -q . && bad "a gh api call in the commit skills has no --hostname (listed above)"
+grep -n 'gh api' "$root"/skills/commit/settings.md "$root"/skills/commit*/SKILL.md 2>/dev/null | grep -v -- '--hostname' | sed "s|^$root/|      |"
+pins10b=$(cat <<'PINS'
+skills/commit-push/SKILL.md|already has an open pull request
+skills/commit-push/SKILL.md|ask once whether they go with this push
+skills/commit-push/SKILL.md|A file among them that looks like a secret stops the run
+skills/commit-push/SKILL.md|On "no", stop: nothing is pushed
+skills/commit-push/SKILL.md|switch back to the branch the run started on
+PINS
+)
+while IFS='|' read -r file text; do
+  [ -n "$file" ] || continue
+  grep -qF -- "$text" "$root/$file" 2>/dev/null || bad "feature 10 sentence missing from $file: $text"
+done <<< "$pins10b"
+
 # ---- report (never fails)
 for f in "$root"/hooks/*.md; do
   [ -f "$f" ] || continue

@@ -244,7 +244,8 @@ if ($pick -contains 'antigravity') {
     $method = Join-Path $cfg 'a-skill'
     $skillsDir = Join-Path $cfg 'skills'
     $plug = Join-Path $cfg 'plugins\a-skill-rules'
-    $names = @(Get-ChildItem (Join-Path $root 'skills') -Directory | Where-Object { $_.Name -ne 'docs' } | ForEach-Object { $_.Name })
+    # The commit skills are left out: this wrapper drops disable-model-invocation, and Antigravity has no background wake-up for the review wait.
+    $names = @(Get-ChildItem (Join-Path $root 'skills') -Directory | Where-Object { $_.Name -ne 'docs' -and $_.Name -notlike 'commit*' } | ForEach-Object { $_.Name })
     if ($Uninstall) {
         foreach ($n in $names) {
             $f = Join-Path $skillsDir "a-$n\SKILL.md"

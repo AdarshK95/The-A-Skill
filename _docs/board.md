@@ -8,6 +8,17 @@ _Maintained by the A Skill (`/a:*`). Features are numbered sequentially and neve
 
 ### Area: General
 
+### 10 · Commit, pull request and Copilot review loop · feature · Review_ok · pointer 10.7 › 4/4 · updated 08 Dec 26, 10:23 PM · 2026-12/2026-12-08/01-commit-and-copilot-review-loop.md
+| # | Item | Type | Phase | Step | Status | Next |
+| --- | --- | --- | --- | --- | --- | --- |
+| 10.1 | Settings | feature | Review_ok | 2/2 | done | — |
+| 10.2 | Commit and push | feature | Review_ok | 1/1 | done | — |
+| 10.3 | Pull request | feature | Review_ok | 1/1 | done | — |
+| 10.4 | Wait for the review | feature | Review_ok | 3/3 | done | — |
+| 10.5 | Triage and fix options | feature | Review_ok | 1/1 | done | — |
+| 10.6 | The loop and deferral | feature | Review_ok | 3/3 | done | — |
+| 10.7 | Wiring | change | Review_ok | 4/4 | done | — |
+
 ### 1 · Whole-project review skill · feature · Realign · pointer 1.1 › 6/6 · updated 30 Nov 26, 02:25 AM · 2026-11/2026-11-30/01-whole-project-review-skill.md
 | # | Item | Type | Phase | Step | Status | Next |
 | --- | --- | --- | --- | --- | --- | --- |

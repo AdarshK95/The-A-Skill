@@ -1,6 +1,6 @@
 # The A Skill
 
-Plan before you build, prove it is done, say what was not checked. A Claude Code plugin: one always-on rule file (`hooks/session.md`, 11,399 characters, about 2,850 tokens, once per session), a 2,520-character intake rule on every message, and ten commands plus the `docs` skill that the others read. The eleven skills are read on demand (about 72,000 characters in total, never all at once).
+Plan before you build, prove it is done, say what was not checked. A Claude Code plugin: one always-on rule file (`hooks/session.md`, 11,399 characters, about 2,850 tokens, once per session), a 2,520-character intake rule on every message, and 18 commands plus the `docs` skill that the others read. The 19 skills are read on demand (about 117,000 characters in total, never all at once).
 
 | Command | Does |
 | --- | --- |
@@ -14,6 +14,18 @@ Plan before you build, prove it is done, say what was not checked. A Claude Code
 | `/a:status` | list work, or continue one piece after `/clear` |
 | `/a:skill-update` | check whether a newer release of The A Skill exists and, only on your yes, update the plugin (never your project) |
 | `/a:close` | confirm every check, take the lesson, close |
+
+### Commit loop (runs only when you type it)
+
+Settings per project: a `commit:` block in `.a/project.md`, or a `## Commit` section in the project's or your global `~/.claude/CLAUDE.md`; the project wins. Keys and defaults: `skills/commit/settings.md`.
+
+| Command | Does |
+| --- | --- |
+| `/a:commit` | the whole loop: commit and push to a branch that passes the repository rules, open or reuse the pull request, wait in the background for Copilot's review, triage it, fix your way (quick fix or with a plan), repeat until the review is clean or you say "ship as is" (open items go to the board under To do › Copilot review) |
+| `/a:commit-push` | commit the session's files and push; asks the branch when you named none, checks its name against the rules before the push, never pushes to a protected branch, leaves secret files out |
+| `/a:commit-pr` | open the pull request, or reuse the open one, and ask Copilot to review the new commit |
+| `/a:commit-wait` | wait for the review in the background (no waiting in the chat); the agent is woken when it lands, times out or fails |
+| `/a:commit-triage` | judge each Copilot comment against the code: this change, ours, or someone else's; cause and an own fix for ours, with quick fix or fix with a plan; stops for your answer |
 
 ### Whole-project review (one dormant skill: runs only when you type it, read-only)
 
@@ -47,7 +59,7 @@ Not run here (the `claude` CLI is not on this shell's PATH). The current A Skill
 - `hooks/turn.md`: the intake rule (split the asks, detect a task switch), printed on every message.
 - `hooks/context-gate.md`: the four context-gate texts: hints to you at 60, 80 and 90 percent, the hand-off order at 95 percent (the check is in `hooks/hooks.json`).
 - `hooks/hooks.json`: that hook, plus a one-line reminder on every message.
-- `skills/*/SKILL.md`: the ten commands and the `docs` skill (the records rules every skill reads first).
+- `skills/*/SKILL.md`: the 18 commands and the `docs` skill (the records rules every skill reads first).
 - `templates/`: the files the skills create in your project: `.a/project.md`, and the records under `_docs/` (board, ledger, work file, constitution, decisions, deferred decisions, lessons, implementation log, API).
 - `skills/rootcause-leave-no-stone-unturned*/`: the whole-project review (SKILL.md, `phases/`, `scripts/` map.sh and tree-guard.sh, `rubric.md`); `templates/review-card.md` and `templates/review-report.md`.
 - `tests/check_skill.sh`: checks every skill's frontmatter (including the documented 1,536-character description cap), pins the load-bearing sentences, and reports sizes (no size cap). Run it before every change.
@@ -68,7 +80,7 @@ Limits: best effort, not a security boundary. A command built at run time passes
 
 ```text
 The-A-Skill\
-├── README.md                  Overview: the ten commands, how to try the plugin, what each file is for.
+├── README.md                  Overview: the 18 commands, how to try the plugin, what each file is for.
 ├── .claude-plugin\
 │   └── plugin.json            Plugin manifest: name "a", description, version 0.2.0.
 ├── hooks\
@@ -130,6 +142,15 @@ The-A-Skill\
 │   │   └── SKILL.md           /a:rootcause. Finds the origin of a bug without changing code; reads the tool's own evidence first; says whether the lite lane covers the fix.
 │   ├── status\
 │   │   └── SKILL.md           /a:status. Lists work files, or reopens one after /clear.
+│   ├── commit\
+│   │   ├── SKILL.md           /a:commit, run only by you: the commit, pull request and Copilot review loop.
+│   │   └── settings.md        The settings every commit step reads: order (default, global, project CLAUDE.md, .a/project.md), keys, defaults.
+│   ├── commit-push\SKILL.md   /a:commit-push, run only by you: commit and push to a rule-passing branch.
+│   ├── commit-pr\SKILL.md     /a:commit-pr, run only by you: open or reuse the pull request, request the review.
+│   ├── commit-wait\
+│   │   ├── SKILL.md           /a:commit-wait, run only by you: background wait for the review.
+│   │   └── scripts\wait-review.sh  The wait itself: exits when the review lands (0), times out (2) or gh fails (3).
+│   ├── commit-triage\SKILL.md /a:commit-triage, run only by you: tiered triage of the review, fix options, stop.
 │   └── close\
 │       └── SKILL.md           /a:close. Confirms every check, records at most one lesson.
 ├── templates\
@@ -145,6 +166,7 @@ The-A-Skill\
     ├── scope-fixtures.sh      Runs hooks/scope.sh on a temporary project with Windows and POSIX paths. Run: bash tests/scope-fixtures.sh
     ├── contents-fixtures.sh   Runs the contents generator and its hooks on temporary projects: every language, CRLF, BOM, skips, damaged blocks, the repair with a stub program, timing. Run: bash tests/contents-fixtures.sh
     ├── breakdown-fixtures.sh  Runs the breakdown hook on sample prompts. Run: bash tests/breakdown-fixtures.sh
+    ├── commit-wait-fixtures.sh Runs skills/commit-wait/scripts/wait-review.sh against a stub gh: found, older commit, other author, page 2, timeout, gh failing, cleanup. Run: bash tests/commit-wait-fixtures.sh
     └── breakdown-fixtures.txt The samples: which must fire, which must stay quiet.
 ```
 
@@ -185,7 +207,7 @@ How each item operates: **always on** = injected by Claude Code without the agen
 | `├─ skills\handoff\SKILL.md` | `/a:handoff`, run only by you: the prepare-clear steps, then the path and `Continue <path>` for another session or person. | **On demand.** |
 | `├─ install-statusline.ps1` | PowerShell, run once by you after installing: writes the status line entry to your settings.json (backup first; never replaces a status line that is not ours without `-Force`; `-Chain` keeps another status line and shows it under ours, saving its command in `<claude folder>/a-skill/statusline-chain` and its whole entry in `statusline-chain.json`; `-ChainFrom <file>` takes it from another settings file such as the backup; a backup that holds another status line is kept as `.bak-a-skill-2` (`-3`, `-4` ... when an earlier one holds something different), never overwritten; `-Remove` takes ours out, or puts the chained one back), copies the stable entry, and uses Git's bash. Nothing needs doing again after a plugin update. | Not part of any session. |
 | `├─ learning.ps1` | PowerShell, run by you: shows the learning status (counts, last runs, whether the Claude Code program was found) and switches learning on or off. | Not part of any session. |
-| `├─ skills\` | The ten commands and the docs skill | Claude Code shows the agent a one-line listing per skill. The body is read **on demand**, when the user types the command or the description fits (`prepare-clear` and `handoff` set `disable-model-invocation: true`, so only the user starts them). |
+| `├─ skills\` | The 18 commands and the docs skill | Claude Code shows the agent a one-line listing per skill. The body is read **on demand**, when the user types the command or the description fits (`prepare-clear`, `handoff`, `skill-update`, `rootcause-leave-no-stone-unturned`, `commit`, `commit-push`, `commit-pr`, `commit-wait` and `commit-triage` set `disable-model-invocation: true`, so only the user starts them). |
 | `│  ├─ plan\SKILL.md` (15.0 KB) | `/a:plan`: count the independent deliverables first and split the one plan into Items above two (or a draft past 12 steps), never into separate plans; for a confirmed cause, make the small tested fix Item 1 with a Fix gate before the rest (Ship-first); read the touched code and, beside an existing system, its start/stop/failure code (Neighbour read); list the facts about running systems as Live facts (commands, never values); create the work file; write the Plan head at the top (Goal, Constraints, Done, Open goals); review the plan when the triggers hold; settle each open goal with what the code showed before the plan is final; record answers under Clarifications; steps with a check each; for a first plan create `project.md`; show "Scope ok. Lean ok. Open goals: none."; ask only blocking questions; stop, and wait for you to type `/a:build` | **On demand.** Tells the agent to plan only and stop. Puts the ask, the guardrails and how the user will see it work at the top of every plan, and stops building before approval. |
 | `│  ├─ build\SKILL.md` (7.2 KB) | `/a:build`: typing it is your approval: stops if a goal is still open, otherwise freezes Goal, Constraints and Done; read Plan head and Plan only; per step reuse, change, run the check, add one Build log line; a step that would change Goal, Constraints or Done stops and asks, and an agreed change is a dated amendment; a fix-first Item stops at a Fix gate for your answer before the later Items; it runs only the plan's checks (never skipping the review, the security check or a re-check after an edit) and says when it declines or drops part of your ask; then the **build review** (part of the build; you can start it by hand). Verifying the plan and your intent is `/a:verify`, which you run. | **On demand.** Tells the agent to build in order, check each step and record one line per step. Keeps the record small and the checks real. |
 | `│  ├─ review\SKILL.md` (6.7 KB) | `/a:review`, **plan only**: runs when asked or when the plan changes 2+ production files, async code, a public interface or relies on something unverified; starts one fresh subagent with no chat history (Read, Grep, Glob only); checks that Goal, Constraints and Done fit, every step traces to the Goal, the plan fits the code, every Input is honoured; findings need evidence; each is FIX, CONTEST (with evidence) or ESCALATE; a finding may change Goal, Constraints or Done, with your yes, before the freeze | **On demand,** or when `/a:plan` finds its triggers hold. The only part that spawns another agent, so the only extra-cost mechanism, and it is gated. |
