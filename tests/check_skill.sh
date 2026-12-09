@@ -148,6 +148,8 @@ skills/build-review/SKILL.md|Phase: Review_ok, Next: /a:verify
 skills/build-review/SKILL.md|Phase: pending_realign
 skills/build/SKILL.md|pending_realign
 skills/build/SKILL.md|added as new numbered steps at the end of the item
+hooks/turn.md|read {ROOT}/hooks/answer-check.md before acting on the answer
+hooks/answer-check.md|Never ask about something you can settle from the code or the conversation
 skills/verify/SKILL.md|only at Phase Review_ok
 skills/verify/SKILL.md|stays Review_ok with the gap listed
 skills/close/SKILL.md|Phase is Review_ok
@@ -235,6 +237,11 @@ skills/commit-live-test/SKILL.md|ask which, never guess
 skills/commit-live-test/SKILL.md|three levels deep, vertically and horizontally
 skills/commit-live-test/SKILL.md|as /a:commit-triage step 5 says
 skills/commit-live-test/SKILL.md|Report, then stop
+skills/commit-live-test/SKILL.md|proven by a local test that reproduces the failure
+skills/commit-live-test/SKILL.md|never production credentials
+skills/commit-live-test/SKILL.md|cause is outside our code
+skills/commit-live-test/SKILL.md|Number each finding
+skills/docs/SKILL.md|or /a:commit-live-test
 PINS
 )
 while IFS='|' read -r file text; do

@@ -6,7 +6,7 @@ description: 'Use before creating, reading or updating the project records (the 
 The records are the A Skill's documentation, carried over from the older A Skill with the user's changes. Templates: ${CLAUDE_PLUGIN_ROOT}/templates/.
 
 **Where.** Settings: .a/project.md. Records: the folder project.md names in docs (default _docs/):
-- board.md: every feature, In progress, Planned, Finished, Deferred, To do (with its Copilot review table: review items deferred by /a:commit, rows added by /a:commit and cleared by the user when fixed, not part of any feature block), Log. Rewrite a feature's own block, never the whole file.
+- board.md: every feature, In progress, Planned, Finished, Deferred, To do (with its Copilot review table: review items deferred by /a:commit or /a:commit-live-test (Tier "live test"), rows added by them and cleared by the user when fixed, not part of any feature block), Log. Rewrite a feature's own block, never the whole file.
 - activity/<yyyy>-<mm>/_ledger.md: one row per feature file that month.
 - activity/<yyyy>-<mm>/<yyyy>-<mm>-<dd>/<nn>-<slug>.md: the feature file, one per piece of work (nn counts that day's files).
 - failures/raw/<yyyy-mm>/<ID>.md: raw failure incidents of this project (see Failure records).

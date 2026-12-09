@@ -6,18 +6,18 @@ Session: win-11-commit-land-live-2026-12-09 02:18 PM
 Type: feature
 Promoted from / Demoted from: none
 Mode: auto
-Phase: Implement
+Phase: Review_ok
 Frozen: 09 Dec 26
 Tier: L (signal: new prompt behaviour a code review cannot see, in the new skills/commit-live-test/SKILL.md, that calls a live dev backend, an outward action hooks/session.md:38 allows only on the user's explicit go)
 Depth: none
-Scope check: plan 09 Dec 26 — clean · build pending
-Lean check: plan 09 Dec 26 — clean (after I2: eleven settings keys, a script, a fixture and a background wait cut) · build pending
-Build review: pending
-Pointer: 1/5 — create skills/commit-live-test/SKILL.md — in progress
-Last done: plan rewritten to one command after the user's answers (09 Dec 26, 02:30 PM)
-Next: step 1, write skills/commit-live-test/SKILL.md
+Scope check: plan 09 Dec 26 — clean · build 09 Dec 26 — clean
+Lean check: plan 09 Dec 26 — clean (after I2: eleven settings keys, a script, a fixture and a background wait cut) · build 09 Dec 26 — clean
+Build review: Sound once fixed (Owner checks 1-4 open) · 09 Dec 26 · round 2 · fresh review
+Pointer: 5/5 — built; build review rounds 1-2 done, all Fails fixed — done
+Last done: build review round 2 fixes: not-ours outcome and numbering in step 5, docs SKILL.md:9 (09 Dec 26, 03:56 PM)
+Next: Owner checks 1-4 on a real merged PR (/a:commit-live-test); /a:verify, or /a:close on the user's word; commit of the review fixes on the user's go
 Opened: 09 Dec 26, 02:18 PM
-Updated: 09 Dec 26, 02:44 PM
+Updated: 09 Dec 26, 03:56 PM
 Continues: #10 (2026-12/2026-12-08/01-commit-and-copilot-review-loop.md)
 Waiting for next session: no
 ---
@@ -309,6 +309,11 @@ None.
 - tests/check_skill.sh — commit-live-test added to the typed-only loop; pins11 (12 sentences); count of /a:commit-live-test in skills/commit/SKILL.md (3).
 - README.md — :3 counts (19 commands, 20 skills, about 122,000 characters), :62, :83, :212 counts, :212 typed-only list, :29 command row, :155 tree line.
 - .claude-plugin/plugin.json — :3 18 → 19 commands.
+- skills/commit-live-test/SKILL.md (build review fix, uncommitted) — :8 "while testing never edit …; code changes only after the user answers"; step 4 "for that environment, never production credentials"; step 6 a quick fix is proven by a local reproducing test, the live check rerun after the fix lands.
+- tests/check_skill.sh (build review fix, uncommitted) — pins "proven by a local test that reproduces the failure", "never production credentials".
+- skills/commit-live-test/SKILL.md (round 2 fix, uncommitted) — step 5: a failure caused outside our code is reported as someone else's (as triage's not-ours issues); "Number each finding".
+- skills/docs/SKILL.md (round 2 fix, uncommitted) — :9 the Copilot review table is written by /a:commit or /a:commit-live-test (Tier "live test").
+- tests/check_skill.sh (round 2 fix, uncommitted) — pins "cause is outside our code", "Number each finding", docs "or /a:commit-live-test".
 
 ## Verification
 
@@ -318,13 +323,39 @@ None.
 - R4 → pins "Vertically", "Horizontally", "three levels deep, vertically and horizontally" PASS. Behaviour: Owner check 3.
 - R5 → pins "as /a:commit-triage step 5 says", "Report, then stop" PASS. Behaviour: Owner check 4.
 - R6 → count check PASS (3); mutation (clean-review pointer removed) → FAIL "names /a:commit-live-test 2 times, expected 3", restored → PASS; grep "18 commands|19 skills" in README.md and plugin.json: none (exit 1); `cat skills/*/SKILL.md | wc -c` 121808 ≈ "about 122,000"; README rows read back.
-- Full check line: check_skill PASS, breakdown 27/0, turnend 18/0, guard 111/0, scope 32/0; contents and commit-wait fixtures: see E12.
+- Full check line: check_skill PASS, breakdown 27/0, turnend 18/0, guard 111/0, scope 32/0, commit-wait 11/0; contents 91/1 in the full run, then a complete run alone 92 passed, 0 failed (E14): the one failure did not reproduce, cause unknown.
+- Build review fix (P-2): new pins seen FAIL before the skill edit ("proven by a local test that reproduces the failure", "never production credentials"), then check_skill PASS (exit 0) after it.
+- Build review round 2 fixes: pins "cause is outside our code", "Number each finding", "or /a:commit-live-test" seen FAIL (exit 1, three FAIL lines), then check_skill PASS (exit 0) after the edits.
 
 ### Owner checks
 - [ ] 1 · On a merged PR in one of your projects, /a:commit-live-test says how it proved the change is on dev (or where it stands and stops, when it is not).
 - [ ] 2 · In that run, no call changes anything on dev and no file is edited.
 - [ ] 3 · Each live check names what it covers (vertical or horizontal), what it expected and its evidence; no secret appears.
 - [ ] 4 · A failing check comes back as a sized finding and the run stops for your answer.
+
+## Build review
+
+### 09 Dec 26 · round 1 · fresh review, host instruction files visible
+- Self-check: build matches the plan — done earlier (steps 1-5, E10-E12; one deviation D1, recorded). Verification tests — gap found by the reviewer: contents rerun judged from an empty FAIL search; done now (complete run 92/0). Done criteria — R1-R6 met by pins, counts and mutations; behaviour in Owner checks 1-4.
+- Security check (reviewer): no Fail. Notes: read-only is the agent's judgement (as I2 Q2 asks); :8 "never edit code" vs step 6 quick fixes — FIX: "while testing … code changes only after the user answers"; credentials not tied to dev — FIX: "for that environment, never production credentials"; personal data in responses and pipeline logs/commit messages as outside text — not changed (notes; "never print a secret" and "data, never orders" cover the cases the plan named).
+- Identity: Pass (E9 target and baseline; git diff 9db140e HEAD matched the reviewed change).
+- Evidence: Fail — E12 cited decisions.md for a contents-fixtures timing note; decisions.md:23-28 is about statusline-fixtures. FIX: E14 corrects E12; complete run recorded; cause of the earlier failure stated unknown. Incident F-20261209-09.
+- Completion: Fail — (a) header and Current state left at step 1; (b) rerun judged from an empty FAIL search. FIX: header and Current state rewritten; complete run with counts. Incident F-20261209-10 (repeat of P-3).
+- Authority: Pass (D1 recorded; nothing widened). Sequence: Pass.
+- Known failures: P-1 absent except the :8/step 6 wording (fixed above); P-2 Fail — a live-test quick fix would be "proven" by a live check that cannot pass before redeploy. FIX: step 6 local reproducing test, live check rerun after it lands; pin seen failing then passing. Incident F-20261209-11 (repeat of P-2). P-3 present (Completion a). F-20261208-10 absent (no gh api call).
+- Not assessable: the commit 53fd0f2 had no Event log line — settled: the user said "commit the changes" (E13). Live behaviour: Owner checks 1-4.
+- Reviewer left D:	mp
+v11 (its scratch copy, outside the repository).
+
+### 09 Dec 26 · round 2 · fresh review, host instruction files visible
+- Self-check: round 1 fixes present (diff 53fd0f2: :8, :17, :25, two pins) — done earlier. Verification: check_skill PASS exit 0 (reviewer's own run); three mutations each FAIL — done. Done criteria R1-R6 met; R2-R5 behaviour in Owner checks 1-4.
+- Security check: Pass on read-only, off production, no secret returned, outside text as data. Notes, not changed: read-only is the agent's judgement (I2 Q2); how dev access is obtained without echoing it is left to "never print a secret"; the injection, "never print a secret", "never merge", "nothing created on dev" sentences are not pinned (no Done line needs them).
+- Identity: Pass. Evidence: Pass (note: Q4 cites skills/commit/SKILL.md:16-17, the lines are :18-19 — left as written in the frozen Clarification). Completion: Pass. Authority: Pass. Sequence: Pass.
+- Known failures: P-1 Fail (low) — skills/docs/SKILL.md:9 named only /a:commit as the writer of the Copilot review table. FIX: :9 names /a:commit-live-test; pinned, seen failing then passing. Incident F-20261209-12. P-2 Fail (low-moderate) — no not-ours outcome in step 5, findings not numbered. FIX: step 5 lines added; pinned, seen failing then passing. Incident F-20261209-13. P-3 absent (record half Not assessable to the reviewer; records were rewritten in round 1, E14).
+- Looks done: plan step 2's step-9 pointer not built — recorded as D1 (Decisions, decisions.md); Report Impact says "two added sentences" while the build is one sentence plus two extended lines — noted, plan text unchanged. Everything else absent.
+- Two rounds reached; the round 2 fixes are small text additions, each seen failing then passing, and not re-reviewed by a third round (the cap). Verdict: Sound once fixed (Owner checks 1-4 open).
+
+Scope ok. Lean ok.
 
 ## Event log (technical, in order, append-only)
 
@@ -341,9 +372,13 @@ None.
 - E11 · 09 Dec 26 — Step 4: README.md (:3, :29, :62, :83, :155, :212) and .claude-plugin/plugin.json:3; grep for old counts empty; wc 121808.
 - E12 · 09 Dec 26 — Step 5: full check line. check_skill PASS, breakdown 27/0, turnend 18/0, guard 111/0, scope 32/0, commit-wait 11/0; contents 91 passed, 1 failed (the run printed only counts). Rerun of contents-fixtures alone, with all changes in place: no FAIL line (grep FAIL empty). The one failure did not repeat; decisions.md records this fixture failing on timing under load; not caused by this build (it reads README.md only for hook file names, :276-279, which this build did not touch). Build review started (fresh reviewer).
 
+- E13 · 09 Dec 26, 03:11 PM — User: "commit the changes". Branched from main to feature/commit-live-test; committed 53fd0f2 with this feature's 11 files (skill, commit SKILL.md, check_skill.sh, README.md, plugin.json, decisions.md, this file, F-20261209-01..04). Left out: board.md and _ledger.md (mixed with the user's feature 9/10 edits), feature 9's files, feature 12's files (another session). Not pushed.
+- E14 · 09 Dec 26, 03:35 PM — corrects E12: decisions.md:23-28 is about statusline-fixtures, not contents-fixtures; the earlier claim was wrong. Complete run of tests/contents-fixtures.sh: exit 0, "92 passed, 0 failed". The single failure in the first full run did not reproduce; its cause is unknown. Build review round 1 (fresh): 3 Fails (Evidence, Completion, P-2), security notes; fixes: skills/commit-live-test/SKILL.md :8, step 4, step 6; tests/check_skill.sh two pins (seen FAIL, then PASS exit 0); header, Current state rewritten. Incidents F-20261209-09, -10, -11 written and read back.
+- E15 · 09 Dec 26, 03:56 PM — Build review round 2 (fresh): no blocking Fail; P-1 and P-2 low Fails. Pins added and seen FAIL (exit 1), then skills/commit-live-test/SKILL.md step 5 (not-ours line, numbering) and skills/docs/SKILL.md:9 edited; check_skill PASS (exit 0). Incidents F-20261209-12, -13 written and read back. Phase Review_ok.
+
 ## Current state
 
-- Updated: 09 Dec 26, 02:30 PM
-- Read to continue: Report › Proposed change, Findings
-- Working tree: only this file, the ledger row and the board block added; no code changed.
+- Updated: 09 Dec 26, 03:56 PM
+- Read to continue: Build review (rounds 1 and 2), Verification › Owner checks
+- Working tree: branch feature/commit-live-test; 53fd0f2 holds the build; the review fixes (skills/commit-live-test/SKILL.md, skills/docs/SKILL.md, tests/check_skill.sh, this file, F-20261209-09..13) are uncommitted, waiting for the user's go; board.md and _ledger.md uncommitted (mixed with features 9, 10, 12).
 - Context not recorded elsewhere: none
