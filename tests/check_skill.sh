@@ -163,7 +163,7 @@ done <<< "$pins3"
 if grep -rnE "Phase[: ]+[^.]{0,80}(Realign|Verified)|Realign, Verified|Realign or Verified|Realign\*\)|Verified\*\)" "$root/skills" "$root/hooks" "$root/README.md" "$root/templates" 2>/dev/null | grep -vE "hooks/start\.sh:[0-9]+: +Realign\*\|Verified\*\)" | grep -q .; then bad "feature 6: an old phase name (Realign or Verified as a Phase) is still in skills, hooks, templates or README"; fi
 
 # feature 10: the commit loop. Every commit skill is typed only, and its safety sentences stay.
-for n in commit commit-push commit-pr commit-wait commit-triage; do
+for n in commit commit-push commit-pr commit-wait commit-triage commit-live-test; do
   f="$root/skills/$n/SKILL.md"; rel="skills/$n/SKILL.md"
   [ -f "$f" ] || { bad "$rel is missing"; continue; }
   sed -n '2,12p' "$f" | grep -qx 'disable-model-invocation: true' || bad "$rel: disable-model-invocation: true is missing (it pushes or acts on the pull request: typed only)"
@@ -221,6 +221,29 @@ while IFS='|' read -r file text; do
   [ -n "$file" ] || continue
   grep -qF -- "$text" "$root/$file" 2>/dev/null || bad "feature 10 sentence missing from $file: $text"
 done <<< "$pins10b"
+# feature 11: /a:commit-live-test, typed after the merge: read-only, never waits, never production, triaged findings.
+pins11=$(cat <<'PINS'
+skills/commit-live-test/SKILL.md|never wait
+skills/commit-live-test/SKILL.md|never edit code, data or configuration
+skills/commit-live-test/SKILL.md|never a call that changes dev state
+skills/commit-live-test/SKILL.md|Vertically
+skills/commit-live-test/SKILL.md|Horizontally
+skills/commit-live-test/SKILL.md|a version (or health) URL
+skills/commit-live-test/SKILL.md|landed not confirmed
+skills/commit-live-test/SKILL.md|must not be production
+skills/commit-live-test/SKILL.md|ask which, never guess
+skills/commit-live-test/SKILL.md|three levels deep, vertically and horizontally
+skills/commit-live-test/SKILL.md|as /a:commit-triage step 5 says
+skills/commit-live-test/SKILL.md|Report, then stop
+PINS
+)
+while IFS='|' read -r file text; do
+  [ -n "$file" ] || continue
+  grep -qF -- "$text" "$root/$file" 2>/dev/null || bad "feature 11 sentence missing from $file: $text"
+done <<< "$pins11"
+# every place /a:commit points to the live test (the run-alone list and both loop ends) stays
+n11=$(grep -o '/a:commit-live-test' "$root/skills/commit/SKILL.md" 2>/dev/null | wc -l)
+[ "$n11" -ge 3 ] || bad "skills/commit/SKILL.md names /a:commit-live-test $n11 times, expected 3 (run-alone list, ship as is, clean review)"
 
 # ---- report (never fails)
 for f in "$root"/hooks/*.md; do

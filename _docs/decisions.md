@@ -74,3 +74,9 @@ Decision: hooks/contract.sh, hooks/contracts.md, tests/contract-fixtures.sh and 
 Reason: the hook blocked stops falsely and made the agent continue a turn on its own; the user said "Remove it entirely" and "remove only the contract".
 Rejected: restoring shared files from an older copy or git (would undo the guard, scope and features 2, 3, 6); contracts: allow-always (the hook would still run).
 Work file: _docs/activity/2026-12/2026-12-04/01-remove-skill-contract-hook.md (feature 7)
+
+### 2026-12-09 · /a:commit's third pointer to /a:commit-live-test sits in the run-alone list, not step 9
+Decision: skills/commit/SKILL.md names /a:commit-live-test in :8 (the commands run alone) and in step 6's "ship as is" and "clean review" stops; step 9's reply is unchanged. tests/check_skill.sh counts the three.
+Reason: step 6's two stops already put the pointer in the reply at the only stops where a merge follows; a step 9 copy would repeat it at every stop, including mid-loop.
+Rejected: a sentence in step 9 (the plan's wording).
+Work file: _docs/activity/2026-12/2026-12-09/01-commit-land-and-live-test.md (feature 11, D1)
