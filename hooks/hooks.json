@@ -27,7 +27,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ -n \"$A_SKILL_LEARNING\" ] || cat \"${CLAUDE_PLUGIN_ROOT}/hooks/turn.md\"",
+            "command": "[ -n \"$A_SKILL_LEARNING\" ] && exit 0\nr=$(printf '%s' \"${CLAUDE_PLUGIN_ROOT}\" | sed 's/\\\\/\\//g')\nsed \"s|{ROOT}|$r|g\" \"${CLAUDE_PLUGIN_ROOT}/hooks/turn.md\"",
             "shell": "bash"
           },
           {

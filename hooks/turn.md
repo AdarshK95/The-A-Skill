@@ -21,3 +21,5 @@ What's next:
 Use "None" for empty sections. Keep entries brief.
 
 7. SELF-RECORD: Only when the user genuinely corrects you (repeats an instruction you failed to follow, or names an error, fabrication, overreach or ignored constraint; not new requirements, changes of mind or scope), write one raw failure incident as the docs skill's Failure records say, from templates/failure-incident.md: Stage correction; Scope global, or project when it concerns this project's code, rules or environment; the user's words quoted in Evidence. Read it back, then add one line to your reply: Recorded <ID> at <path>. Never invent a correction.
+
+8. ANSWER CHECK: When the user's message replies to a question you asked (in your reply or through a question tool), read {ROOT}/hooks/answer-check.md before acting on the answer.

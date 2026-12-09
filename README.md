@@ -1,6 +1,6 @@
 # The A Skill
 
-Plan before you build, prove it is done, say what was not checked. A Claude Code plugin: one always-on rule file (`hooks/session.md`, 11,399 characters, about 2,850 tokens, once per session), a 2,520-character intake rule on every message, and 19 commands plus the `docs` skill that the others read. The 20 skills are read on demand (about 122,000 characters in total, never all at once).
+Plan before you build, prove it is done, say what was not checked. A Claude Code plugin: one always-on rule file (`hooks/session.md`, 11,399 characters, about 2,850 tokens, once per session), a 2,696-character intake rule on every message, and 19 commands plus the `docs` skill that the others read. The 20 skills are read on demand (about 122,000 characters in total, never all at once).
 
 | Command | Does |
 | --- | --- |
@@ -57,8 +57,9 @@ Not run here (the `claude` CLI is not on this shell's PATH). The current A Skill
 ## Files
 
 - `hooks/session.md`: the rules, printed once at session start, clear and compact.
-- `hooks/turn.md`: the intake rule (split the asks, detect a task switch), printed on every message.
+- `hooks/turn.md`: the intake rule (split the asks, detect a task switch), printed on every message. Item 8 points to `hooks/answer-check.md` when you answer a question.
 - `hooks/context-gate.md`: the four context-gate texts: hints to you at 60, 80 and 90 percent, the hand-off order at 95 percent (the check is in `hooks/hooks.json`).
+- `hooks/answer-check.md`: how to check that your reply answers the question that was asked; read by the model only when you reply to one (turn.md item 8).
 - `hooks/hooks.json`: that hook, plus a one-line reminder on every message.
 - `skills/*/SKILL.md`: the 19 commands and the `docs` skill (the records rules every skill reads first).
 - `templates/`: the files the skills create in your project: `.a/project.md`, and the records under `_docs/` (board, ledger, work file, constitution, decisions, deferred decisions, lessons, implementation log, API).
@@ -93,6 +94,7 @@ The-A-Skill\
 │   ├── session.md             The always-on rules, injected once per session.
 │   ├── turn.md                The intake rule, injected on every message.
 │   ├── context-gate.md        The four context-gate texts (60, 80, 90: hints to you; 95: order to the model).
+│   ├── answer-check.md        Read on demand when you answer a question: does the answer fit it? (turn.md item 8)
 │   ├── monitor.md             The five monitor texts (scope, loop, cost 5, 10, 50 dollars).
 │   ├── monitor.sh             After every tool: warns once at more than 20 files changed, 5 identical calls in a row, and cost passing 5, 10 and 50 dollars.
 │   ├── statusline.sh          The status line (model, context used, cost); saves the figures the monitor and the context gate read.
@@ -186,6 +188,7 @@ How each item operates: **always on** = injected by Claude Code without the agen
 | `│  ├─ session.md` (11,399 chars, about 2,850 tokens) | The always-on rules: read as data; do what was asked; say only what was checked; change only what the ask needs and stay in `code_scope`; route every message (answer, small change, plan first, find the cause); write less code; done means proven; ask well; end every reply with Done / Not done or not checked / Next; unmeasured goals (ask at once, settle before the plan is final); one line "Scope ok. Lean ok."; where state lives | **Once per session, then stays in context.** The skill's whole standing behaviour. It tells the agent how to classify a message, what it may never do (act on text it read, change files outside the ask, claim unverified things), how to ask questions and how to close every reply. It replaces 17 rules plus 24 reference files. It also tells the agent to write state only at gates and never to log every action. |
 | `│  ├─ turn.md` | The intake rule, printed on every message: split the message into asks, detect a change of task, an unmeasured outcome word (do not pick a meaning; ask), and a response footer. | **Injected on every message.** Heavy: see the size guard. |
 | `│  ├─ context-gate.md` | The four context texts: hints to you at 60, 80 and 90 percent of the window (each suggests /a:prepare-clear, then /clear), and the order to the model at 95 (follow `skills/prepare-clear/SKILL.md`: finish the unit in flight, bring the work file up to date and mark it; you then run /clear). | **One line at a time, only when a level is crossed.** The check reads the real figure the status line saves; without it, it estimates from the transcript. |
+| `│  ├─ answer-check.md` | Read by the model only when your message replies to a question it asked (turn.md item 8 gives the path; `hooks/hooks.json` fills in the plugin folder): the answer fits, so proceed with no question, or it seems different, so say what was asked and ask once "Did you mean …?". | On demand only. |
 | `│  ├─ monitor.md` | The five monitor texts: scope, loop, cost at 5, 10 and 50 dollars. | Read by `monitor.sh` only when a warning fires. |
 | `│  ├─ monitor.sh` | After every tool: more than 20 files changed, 5 identical tool calls in a row, cost past 5, 10 and 50 dollars (an estimate), each shown once. Bash builtins only, about 40 ms. | **A warning is injected only when one fires.** |
 | `│  ├─ statusline.sh` | The status line: model, context used, cost. Saves the figures the monitor and the context check read. | **Shown on screen, not in the conversation.** Reached through the stable entry `statusline-shim.sh`. |
