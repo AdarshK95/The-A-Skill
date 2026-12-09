@@ -37,8 +37,15 @@ shopt -s nullglob
 # the stores
 graw="$fd/raw"; gpat="$fd/patterns.md"; praw=""; plessons=""
 if [ -f "$pd/.a/project.md" ]; then
-  docs="_docs"
-  while IFS= read -r l; do l=${l%$'\r'}; case "$l" in "docs:"*) v=${l#docs:}; v=${v# }; [ -n "$v" ] && docs=$v;; esac; done < "$pd/.a/project.md"
+  dkey=""; drkey=""
+  while IFS= read -r l; do
+    l=${l%$'\r'}
+    case "$l" in
+      "docs:"*) v=${l#docs:}; v=${v# }; [ -n "$v" ] && dkey=$v;;
+      "docs_root:"*) v=${l#docs_root:}; v=${v# }; v=${v%/}; [ -n "$v" ] && drkey=$v;;
+    esac
+  done < "$pd/.a/project.md"
+  docs=${dkey:-${drkey:-_docs}}
   praw="$pd/$docs/failures/raw"; plessons="$pd/$docs/lessons.md"
 fi
 

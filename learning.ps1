@@ -38,8 +38,12 @@ function Show-Queue {
     $proot = $null; $dir = $Project
     while ($dir -and -not (Test-Path -LiteralPath (Join-Path $dir '.a\project.md'))) { $dir = Split-Path $dir }
     if ($dir) {
-        $docs = '_docs'
-        foreach ($l in Get-Content -LiteralPath (Join-Path $dir '.a\project.md') -Encoding UTF8) { if ($l -match '^docs:\s*(\S.*)$') { $docs = $Matches[1].Trim() } }
+        $docs = ''; $docsRoot = ''
+        foreach ($l in Get-Content -LiteralPath (Join-Path $dir '.a\project.md') -Encoding UTF8) {
+            if ($l -match '^docs:\s*(\S.*)$') { $docs = $Matches[1].Trim() }
+            elseif ($l -match '^docs_root:\s*(\S.*)$') { $docsRoot = $Matches[1].Trim().TrimEnd('/') }
+        }
+        if (-not $docs) { $docs = if ($docsRoot) { $docsRoot } else { '_docs' } }
         $proot = Join-Path $dir (Join-Path $docs 'failures\raw')
     }
     Write-Host 'Failure queue (raw incidents per State):'

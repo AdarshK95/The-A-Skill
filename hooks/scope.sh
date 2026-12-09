@@ -54,14 +54,16 @@ proj_of "${fp%/*}"; pd=$REPLY
 low "$pd"; pn=$REPLY
 rel=${fl#"$pn"/}
 
-docs=_docs; scope=""
+docs=_docs; dkey=""; drkey=""; scope=""
 while IFS= read -r l; do
   l=${l%$'\r'}
   case "$l" in
-    "docs:"*) v=${l#docs:}; v=${v# }; [ -n "$v" ] && docs=$v;;
+    "docs:"*) v=${l#docs:}; v=${v# }; [ -n "$v" ] && dkey=$v;;
+    "docs_root:"*) v=${l#docs_root:}; v=${v# }; v=${v%/}; [ -n "$v" ] && drkey=$v;;
     "code_scope:"*) scope=${l#code_scope:}; scope=${scope# };;
   esac
 done < "$pd/.a/project.md"
+docs=${dkey:-${drkey:-_docs}}
 path_norm "$docs"; low "$REPLY"; dn=$REPLY
 case "$rel" in "$dn"|"$dn"/*) exit 0;; esac
 

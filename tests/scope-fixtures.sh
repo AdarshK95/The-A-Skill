@@ -63,6 +63,10 @@ o=$(edit s2 "$r" "$r/a.ts"); [[ $o != *permissionDecision* && $(msg "$o") == "Th
 o=$(edit s2 "$r" "$r/b.ts"); [ -z "$o" ] && ok "unset code_scope: not repeated in the same session" || bad "unset second" "$o"
 o=$(edit s3 "$r" "$r/b.ts"); [[ $(msg "$o") == *"code_scope is not set"* ]] && ok "unset code_scope: shown again in a new session" || bad "unset new session" "$o"
 
+# a project that names its docs folder with the older key docs_root: (feature 2)
+d="$tmp/oldkey"; mkdir -p "$d/.a"; printf 'name: x\ndocs_root: docs/\ncode_scope: src\n' > "$d/.a/project.md"
+o=$(edit s1 "$d" "$d/docs/board.md"); [ -z "$o" ] && ok "docs_root: the docs folder is silent, as docs: is" || bad "docs_root docs folder" "$o"
+
 # unreadable input
 o=$(printf '{"session_id":"s4"}' | SCOPE_STATE_DIR="$tmp/st" bash "$hook"); [[ $o != *permissionDecision* && $(msg "$o") == "The A Skill scope: could not read the file path; not checked" ]] && ok "unreadable input: says so, no decision" || bad "unreadable" "$o"
 

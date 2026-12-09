@@ -79,11 +79,18 @@ why=$(IFS=,; echo "${hits[*]}"); why=${why//,/, }
 cur=""
 opentask() {
   set +f
-  local pd=${CLAUDE_PROJECT_DIR:-$cw} docs=_docs l v f newest="" title="" phase="" c=0
+  local pd=${CLAUDE_PROJECT_DIR:-$cw} docs=_docs dkey="" drkey="" l v f newest="" title="" phase="" c=0
   [ -n "$pd" ] || { set -f; return; }
   pd=${pd//\\//}
   if [ -f "$pd/.a/project.md" ]; then
-    while IFS= read -r l; do l=${l%$'\r'}; case "$l" in "docs:"*) v=${l#docs:}; v=${v# }; [ -n "$v" ] && docs=$v;; esac; done < "$pd/.a/project.md"
+    while IFS= read -r l; do
+      l=${l%$'\r'}
+      case "$l" in
+        "docs:"*) v=${l#docs:}; v=${v# }; [ -n "$v" ] && dkey=$v;;
+        "docs_root:"*) v=${l#docs_root:}; v=${v# }; v=${v%/}; [ -n "$v" ] && drkey=$v;;
+      esac
+    done < "$pd/.a/project.md"
+    docs=${dkey:-${drkey:-_docs}}
   fi
   for f in "$pd/$docs/activity"/*/*/*.md; do
     [ -f "$f" ] || continue

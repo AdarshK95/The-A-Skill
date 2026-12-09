@@ -61,13 +61,49 @@ resume_for() {
     *) REPLY="read the header, then ask";;
   esac
 }
-pd="${CLAUDE_PROJECT_DIR:-$PWD}"; docs="_docs"
-if [ -f "$pd/.a/project.md" ]; then
-  while IFS= read -r l; do l=${l%$'\r'}; case "$l" in "docs:"*) v=${l#docs:}; v=${v# }; [ -n "$v" ] && docs=$v;; esac; done < "$pd/.a/project.md"
-fi
+# docs_of <project folder>: REPLY = that project's docs folder (the docs: line of its .a/project.md, else the older docs_root: line, default _docs)
+docs_of() {
+  local l v dkey="" drkey=""; REPLY="_docs"
+  [ -f "$1/.a/project.md" ] || return 0
+  while IFS= read -r l; do
+    l=${l%$'\r'}
+    case "$l" in
+      "docs:"*) v=${l#docs:}; v=${v# }; [ -n "$v" ] && dkey=$v;;
+      "docs_root:"*) v=${l#docs_root:}; v=${v# }; v=${v%/}; [ -n "$v" ] && drkey=$v;;
+    esac
+  done < "$1/.a/project.md"
+  REPLY=${dkey:-${drkey:-_docs}}
+}
+pd="${CLAUDE_PROJECT_DIR:-$PWD}"
+docs_of "$pd"; docs=$REPLY
+# a workspace can hold several projects: look one level down for the work file marked for the next session. Only the
+# header of each work file is read (to its closing ---, at most 40 lines), a docs value that leaves its project is skipped,
+# and only the newest mark is kept; it joins the files the loop below walks, so no other sub-project file is listed.
+subwin=""; subts=""
+for sp in "$pd"/*/.a/project.md; do
+  [ -f "$sp" ] || continue
+  sd=${sp%/.a/project.md}
+  docs_of "$sd"; sdocs=$REPLY
+  case "$sdocs" in /*|*..*) continue;; esac
+  for sf in "$sd/$sdocs/activity"/*/*/*.md; do
+    [ -f "$sf" ] || continue
+    sw=""; sph=""; sn=0; sfence=0
+    while IFS= read -r l && [ "$sn" -lt 40 ]; do
+      sn=$((sn+1)); l=${l%$'\r'}
+      case "$l" in
+        "---") sfence=$((sfence+1)); [ "$sfence" -ge 2 ] && break;;
+        "Phase:"*) [ -z "$sph" ] && sph=${l#Phase: };;
+        "Waiting for next session:"*) [ -z "$sw" ] && sw=${l#Waiting for next session: };;
+      esac
+    done < "$sf"
+    case "$sph" in Closed*|"") continue;; esac
+    case "$sw" in "yes, "*) sts=${sw#yes, }; if [ -z "$subwin" ] || [[ "$sts" > "$subts" ]]; then subwin=$sf; subts=$sts; fi;; esac
+  done
+done
 w="$pd/$docs/activity"
-if [ -d "$w" ]; then
-  files=("$w"/*/*/*.md)
+files=(); [ -d "$w" ] && files=("$w"/*/*/*.md)
+[ -n "$subwin" ] && files+=("$subwin")
+if [ "${#files[@]}" -gt 0 ]; then
   for ((i=${#files[@]}-1; i>=0; i--)); do
     f=${files[i]}; [ -f "$f" ] || continue
     title=""; phase=""; ptr=""; wait=""; next=""; upd=""; cs=0; st=""; skipc=0

@@ -57,6 +57,13 @@ out=$(fire c2 "$dump")
 [[ $out != *'Test feature'* ]] && ok "closed work is not shown" || bad "closed work shown"
 PROJ=""; out=$(fire c3 "$dump")
 [[ $out == *"Read as"* && $out != *"Open work, for reference"* ]] && ok "no project: still asks for the first line, no open work" || bad "no-project case"
+# a project that names its docs folder with the older key docs_root: (feature 2)
+PROJ="$tmp/proj2"; mkdir -p "$PROJ/.a" "$PROJ/docs/activity/2026-12/2026-12-03"
+printf 'name: x\ndocs_root: docs/\n' > "$PROJ/.a/project.md"
+printf 'Feature: Old key feature\nPhase: Plan (clarify)\n' > "$PROJ/docs/activity/2026-12/2026-12-03/01-x.md"
+out=$(fire c4 "$dump")
+[[ $out == *'Old key feature'* && $out == *"for reference only"* ]] && ok "docs_root: names the docs folder: open work named" || bad "docs_root not read"
+PROJ=""
 
 # the log holds numbers only, never the prompt
 : > "$tmp/log"; fire l1 "I want you to rename zebraquartz and also fix it etcetera maybe" >/dev/null; fire l2 "go" >/dev/null
