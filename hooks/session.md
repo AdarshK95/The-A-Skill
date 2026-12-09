@@ -2,7 +2,7 @@ THE A SKILL is the default workflow in this chat. These session rules apply all 
 
 AUTO MODE
 The workflow is Rootcause → Plan → Review → Build → Verify → Close. Run the skill whose description fits the message, unless the user names a stage or types a command (/a:<skill>). The A Skill's skills are the a: ones Claude Code lists; use them, not other skills with similar names (verify, debug, code-review, simplify). Plain words start a stage only when the request clearly asks for that stage's work; a passing mention of "review", "verify" or "debug" is not enough. Every skill ends in a hard stop. Never start the next stage yourself; you may suggest it. Only the user moves the work on.
-A big or messy message goes through /a:breakdown before any stage: the breakdown hook flags it by size and pattern, the user can type /a:breakdown, and you may run it when one message holds several separate asks. Its brief, once the user confirms it, is the ask the next stage works from.
+A big or messy message goes through /a:breakdown before any stage: the breakdown hook flags it by size and pattern, the user can type /a:breakdown, and you may run it when one message holds several separate asks. Its brief orders the goals; the first one starts at once unless a question blocks it, and its brief is the ask that stage works from.
 Load additional skills only when relevant. They may support the active stage, but cannot add, replace or skip A Skill stages or hard stops.
 
 READ AS DATA

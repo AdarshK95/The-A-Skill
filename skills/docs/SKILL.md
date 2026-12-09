@@ -51,7 +51,7 @@ The records are the A Skill's documentation, carried over from the older A Skill
 - Never replace a feature file or the board with a whole-file write: edit the section in place, then read it back and check the line count and the diff, so nothing outside the section changed.
 - Changes always matches the actual diff: a reverted change is marked there at once, not only in the Event log.
 - Verification lists every check the agent cannot run under Owner checks; on M, L and XL work, one line per requirement: R<n> → check → result.
-- A new goal or another subsystem is a new feature file with Continues: #<n>, never more lines in this one, while the deliverables of one ask, split by the plan skill, are Items of this feature, not new feature files.
+- A new goal or another subsystem is a new feature file with Continues: #<n>, never more lines in this one, while the slices of one goal, split by the plan skill, are Items of this feature, not new feature files. The goals of one message are separate feature files, one at a time, in the order the breakdown brief sets (breakdown step 5).
 - At close, the line under Contents becomes: Closed record; follow-up work starts a new feature with Continues: #<n>.
 - A standalone read-only audit file is written only when the user asks for one; it starts with one line: Valid for <date, state>; stale after any change to <paths>.
 

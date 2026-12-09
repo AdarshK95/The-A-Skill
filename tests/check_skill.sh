@@ -102,9 +102,11 @@ skills/plan/SKILL.md|Neighbour read:
 skills/plan/SKILL.md|the tool's own commands
 skills/rootcause/SKILL.md|The tool's own evidence first.
 skills/rootcause/SKILL.md|lite lane (session rules, ROUTE)
-skills/breakdown/SKILL.md|one Item per goal
-skills/breakdown/SKILL.md|becomes an Item in that plan
-skills/plan/SKILL.md|Diagnose <goal>
+skills/breakdown/SKILL.md|never one plan with an Item per goal
+skills/breakdown/SKILL.md|quickest to biggest
+skills/breakdown/SKILL.md|they can reorder at any time
+skills/plan/SKILL.md|plan only the first goal in its order
+skills/close/SKILL.md|which goal is next in the brief's order
 skills/build/SKILL.md|At the approval gate
 skills/build/SKILL.md|the build review runs then
 skills/build/SKILL.md|repeat of a check that already passed
