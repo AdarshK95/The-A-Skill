@@ -163,8 +163,8 @@ while IFS='|' read -r file text; do
   [ -n "$file" ] || continue
   grep -qF -- "$text" "$root/$file" 2>/dev/null || bad "feature 3 sentence missing from $file: $text"
 done <<< "$pins3"
-# feature 6: the old phase names are gone (only the two legacy lines in hooks/start.sh may name them)
-if grep -rnE "Phase[: ]+[^.]{0,80}(Realign|Verified)|Realign, Verified|Realign or Verified|Realign\*\)|Verified\*\)" "$root/skills" "$root/hooks" "$root/README.md" "$root/templates" 2>/dev/null | grep -vE "hooks/start\.sh:[0-9]+: +Realign\*\|Verified\*\)" | grep -q .; then bad "feature 6: an old phase name (Realign or Verified as a Phase) is still in skills, hooks, templates or README"; fi
+# feature 6: the old phase names are gone (only the two legacy lines in hooks/work-lib.sh may name them)
+if grep -rnE "Phase[: ]+[^.]{0,80}(Realign|Verified)|Realign, Verified|Realign or Verified|Realign\*\)|Verified\*\)" "$root/skills" "$root/hooks" "$root/README.md" "$root/templates" 2>/dev/null | grep -vE "hooks/work-lib\.sh:[0-9]+: +Realign\*\|Verified\*\)" | grep -q .; then bad "feature 6: an old phase name (Realign or Verified as a Phase) is still in skills, hooks, templates or README"; fi
 
 # feature 10: the commit loop. Every commit skill is typed only, and its safety sentences stay.
 for n in commit commit-push commit-pr commit-wait commit-triage commit-live-test; do
@@ -272,7 +272,7 @@ for f in "$root"/skills/*/SKILL.md; do
   printf '  skill      %-14s %6s B %6s chars ~%5s tokens%s\n' "$d" "$b" "$c" "$t" "$note"
 done
 # ---- 4. the fixtures added by feature 3 run beside the guard (a missing file fails visibly)
-for t in start-fixtures statusline-fixtures; do
+for t in start-fixtures resume-fixtures statusline-fixtures; do
   if [ -f "$root/tests/$t.sh" ]; then
     o=$(bash "$root/tests/$t.sh" 2>&1) || { printf '%s\n' "$o" | grep -E 'FAIL|passed'; bad "tests/$t.sh failed"; }
   else bad "tests/$t.sh is missing"; fi
