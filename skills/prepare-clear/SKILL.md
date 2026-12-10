@@ -32,7 +32,7 @@ The work file is the only record that carries the work across /clear. Do not wri
    - every step the Pointer counts as done has its proof in the Event log or Verification and will not be redone;
    - what remains, what waits on the user, the risks, the ruled-out approaches, the next action and the end-to-end check can be found without reading the whole file.
    Fix any gap in the section it belongs to.
-6. **Mark it**, as the last write: in the header, `Waiting for next session: yes, <yyyy-mm-dd hh:mm>` (the actual local time). Mark only this work file.
+6. **Mark it**, as the last write: in the header, `Waiting for next session: yes, <yyyy-mm-dd hh:mm>` (the actual local time). Mark only this work file. Set its `Updated:` to the same time: the next chat is offered the open work updated last, and this keeps the prepared work the newest.
 7. **Reply and stop.** This reply replaces the usual reply footer.
    - Done and proven: "Ready to clear: <title>, <full path>. Run /clear; the next chat will offer to continue it."
    - Stopped safely, not finished: say so first, name what is left or blocked, then give the path and the /clear instruction.
