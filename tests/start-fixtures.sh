@@ -189,4 +189,20 @@ nl='\n--- END ---'; before=${o%"$nl"*}; after=${o##*"$nl"};   # a marker is a li
 [[ $o != *"PWNED-LONG"* && ${#o} -lt 4000 ]] && ok "one very long Current state line is cut (${#o} characters in all)" || bad "long state line" "${#o} characters"
 r="$tmp/r26o"; c="$r/chat"; mkdir -p "$c"; mkold "$r/hc/z_Documentation/Activity log/2026-11/2026-11-09/01-o.md" "1 · Old" "In Progress $(printf 'x%.0s' $(seq 1 100)) PWNED-STATUS"
 o=$(runs "$c" "$r"); [[ $o == *"ready to continue: 1 · Old"* && $o != *"PWNED-STATUS"* ]] && ok "a long old-format Status is cut" || bad "long status" "$(printf '%s' "$o" | grep -o 'PWNED-[A-Z]*' | head -1)"
+# 27 (feature 14) a Current state older than the header stamp, with no Updated: line, or missing, carries the stale warning; an equal or newer one does not
+mkst() { # <file> <header Updated> <Current state Updated | none = no Updated: line | nosection = no Current state>
+  mkdir -p "${1%/*}"
+  printf -- '---\nFeature: S\nPhase: Implement\nNext: n\nUpdated: %s\nWaiting for next session: no\n---\n\nContents: Current state\n' "$2" > "$1"
+  [ "$3" = nosection ] && return 0
+  printf '\n## Current state\n\n' >> "$1"
+  [ "$3" = none ] || printf -- '- Updated: %s\n' "$3" >> "$1"
+  printf -- '- Read to continue: Plan head\n' >> "$1"
+}
+for sc in "27a|2026-12-03 10:30|2026-12-03 10:00|stale|a Current state older than the header" "27b|2026-12-03 10:30|none|stale|a Current state with no Updated: line" "27c|2026-12-03 10:30|nosection|stale|no Current state section" "27d|2026-12-03 10:30|2026-12-03 10:30|fresh|an equal Current state stamp" "27e|2026-12-03 10:30|2026-12-03 11:00|fresh|a newer Current state stamp"; do
+  IFS='|' read -r id hu cu want what <<< "$sc"
+  r="$tmp/r$id"; c="$r/chat"; mkdir -p "$c"; mkst "$r/p/_docs/activity/2026-12/2026-12-03/01-s.md" "$hu" "$cu"; mkproj "$r/p" _docs
+  o=$(runs "$c" "$r")
+  if [ "$want" = stale ]; then has "$o" "may be stale" && has "$o" "read Next and the latest Event log lines first" && ok "$what: the stale warning is shown" || bad "$id stale" "$(cut1 "$o")"
+  else has "$o" "ready to continue" && ! has "$o" "may be stale" && ok "$what: no warning" || bad "$id fresh" "$(cut1 "$o")"; fi
+done
 echo "$pass passed, $fail failed"; [ "$fail" -eq 0 ]

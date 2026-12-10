@@ -11,7 +11,7 @@ Run only when the user typed /a:commit; a passing mention of committing in a sen
 2. **Commit and push.** Read ${CLAUDE_PLUGIN_ROOT}/skills/commit-push/SKILL.md and do its steps. A stop there (a question, nothing to commit, a failure) stops the run.
 3. **Pull request.** Read ${CLAUDE_PLUGIN_ROOT}/skills/commit-pr/SKILL.md and do its steps.
 4. **Wait.** Read ${CLAUDE_PLUGIN_ROOT}/skills/commit-wait/SKILL.md and do its steps: the turn ends while the review is awaited, and the wake continues here.
-5. **Triage.** On a review: read ${CLAUDE_PLUGIN_ROOT}/skills/commit-triage/SKILL.md and do its steps up to the report. Then stop for the user's answer.
+5. **Triage.** On a review: read ${CLAUDE_PLUGIN_ROOT}/skills/commit-triage/SKILL.md and do its steps up to the report and the pattern step that follows it. Then stop for the user's answer.
 6. **The user's answer decides the round.**
    - **Only quick fixes, contests or deferrals,** and every quick fix passed its test: the next round starts at step 2 on the same branch and the same pull request, with no new question. A quick fix that failed: stop and say so.
    - **Any fix with a plan:** do the quick fixes first, then stop: the plan items go to /a:plan; after /a:build the user types /a:commit again for the next round.

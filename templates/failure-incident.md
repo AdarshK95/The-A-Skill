@@ -15,4 +15,4 @@ Actual: <actual>
 Evidence: <path:line, command and output, or log line>
 Cause: <the specific wrong assumption or action, not "a mistake"> · <CONFIRMED | LIKELY | HYPOTHESIS>
 Resolution: <what was done, or none yet>
-Recurrence: <first | repeat of P-<n> or F-<id>>
+Recurrence: <first | repeat of <pattern entry, such as A2 or P-<n>> or F-<id>>

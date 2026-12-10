@@ -148,6 +148,8 @@ function Copy-Method($dest) {
     Copy-Item -Recurse (Join-Path $root 'skills') (Join-Path $dest 'skills')
     Copy-Item -Recurse (Join-Path $root 'templates') (Join-Path $dest 'templates')
     foreach ($f in 'session.md', 'turn.md') { Copy-Item (Join-Path $root "hooks\$f") (Join-Path $dest "hooks\$f") }
+    # the known failure patterns: the read-only fallback when ~\.a-skill\patterns-path is missing
+    if (Test-Path (Join-Path $root 'patterns.md')) { Copy-Item (Join-Path $root 'patterns.md') (Join-Path $dest 'patterns.md') }
     Get-ChildItem $dest -Recurse -Filter '*.md' | ForEach-Object {
         $t = [IO.File]::ReadAllText($_.FullName, [Text.Encoding]::UTF8)
         if ($t.Contains('${CLAUDE_PLUGIN_ROOT}')) { [IO.File]::WriteAllText($_.FullName, $t.Replace('${CLAUDE_PLUGIN_ROOT}', $rootFwd), $utf8) }
@@ -253,7 +255,7 @@ if ($pick -contains 'antigravity') {
         }
         foreach ($p in $method, $plug) { if (Test-Path $p) { Do-It "remove $p" { Remove-Item -Recurse -Force $p } } }
     } else {
-        Do-It "method copy -> $method" { Copy-Method $method }
+        Do-It "method copy -> $method (skills, templates, the two rule texts, patterns.md)" { Copy-Method $method }
         $mFwd = $method -replace '\\', '/'
         foreach ($n in $names) {
             $src = [IO.File]::ReadAllText((Join-Path $root "skills\$n\SKILL.md"), [Text.Encoding]::UTF8)
@@ -271,6 +273,30 @@ if ($pick -contains 'antigravity') {
         if (-not $DryRun) {
             $miss = @($names | Where-Object { -not (Test-Path (Join-Path $skillsDir "a-$_\SKILL.md")) })
             if ($miss.Count) { Say "  PROBLEM: missing $($miss -join ', ')" } else { Say "  Check: $($names.Count) skills present in $skillsDir" }
+        }
+    }
+}
+
+# ---------- 5. the known failure patterns ----------
+# The skills read and write the list at its real path in the main checkout (never the plugin's cached copy):
+# ~\.a-skill\patterns-path holds that path, one line. Written for every target; left on uninstall (one harmless line).
+if (($pick -contains 'claude') -or ($pick -contains 'antigravity')) {
+    Say ''; Say '== Known failure patterns'
+    $pp = Join-Path $home_ '.a-skill\patterns-path'
+    if ($Uninstall) {
+        if (Test-Path $pp) { Say "  Left in place: $pp (one line naming the pattern list; delete it by hand if you like)." }
+    } else {
+        $main = $null
+        try { $wl = @(git -C $root worktree list --porcelain 2>$null | Where-Object { $_ -like 'worktree *' }); if ($LASTEXITCODE -eq 0 -and $wl.Count) { $main = $wl[0].Substring(9) } } catch {}
+        $pf = if ($main) { Join-Path $main 'patterns.md' } else { $null }
+        if (-not $pf -or -not (Test-Path $pf)) {
+            Say "  No pointer written: $root is not a git checkout with patterns.md (for example the plugin's cached copy). Run install.ps1 from the repository."
+        } else {
+            $pfFwd = (Resolve-Path $pf).Path -replace '\\', '/'
+            Do-It "pattern list pointer -> $pp ($pfFwd)" {
+                New-Item -ItemType Directory -Force -Path (Split-Path $pp) | Out-Null
+                [IO.File]::WriteAllText($pp, "$pfFwd`n", $utf8)
+            }
         }
     }
 }

@@ -33,7 +33,7 @@ docs_of() {
 day_of() { local d=${1%/*}; d=${d##*/}; case "$d" in [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) REPLY=$d;; *) REPLY="";; esac; }
 # read_head <work file>: h_* = the fields of an A Skill work file header (to its closing ---, at most 40 lines)
 read_head() {
-  h_title=""; h_phase=""; h_ptr=""; h_next=""; h_upd=""; h_wait=""
+  h_title=""; h_phase=""; h_ptr=""; h_next=""; h_upd=""; h_wait=""; h_review=""; h_last=""
   local l n=0 fence=0
   while IFS= read -r l && [ "$n" -lt 40 ]; do
     n=$((n+1)); l=${l%$'\r'}
@@ -45,6 +45,8 @@ read_head() {
       "Next:"*) [ -z "$h_next" ] && h_next=${l#Next: };;
       "Updated:"*) [ -z "$h_upd" ] && h_upd=${l#Updated: };;
       "Waiting for next session:"*) [ -z "$h_wait" ] && h_wait=${l#Waiting for next session: };;
+      "Build review:"*) [ -z "$h_review" ] && h_review=${l#Build review: };;     # read by hooks/status.sh only
+      "Last done:"*) [ -z "$h_last" ] && h_last=${l#Last done: };;
     esac
   done < "$1"
 }

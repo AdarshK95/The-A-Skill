@@ -110,7 +110,7 @@ skills/close/SKILL.md|which goal is next in the brief's order
 skills/build/SKILL.md|At the approval gate
 skills/build/SKILL.md|the build review runs then
 skills/build/SKILL.md|repeat of a check that already passed
-skills/docs/SKILL.md|share it with a CONFIRMED cause
+skills/docs/SKILL.md|A LIKELY or HYPOTHESIS cause never joins.
 skills/plan/SKILL.md|and its Items heading says Fix first
 skills/plan/SKILL.md|has Fix first in its Items heading
 skills/build/SKILL.md|Fix first
@@ -138,6 +138,9 @@ skills/docs/SKILL.md|Live state is never read from a record
 skills/plan/SKILL.md|Live facts (read at use, never stored)
 skills/build/SKILL.md|run every Live facts command again
 skills/prepare-clear/SKILL.md|No live value
+skills/docs/SKILL.md|find its line with a search for
+skills/docs/SKILL.md|the heading to read for it when
+skills/docs/SKILL.md|say to run /a:prepare-clear before /clear
 hooks/start.sh|is history
 skills/review/SKILL.md|a fact about a running system is cited from a read taken in this round
 skills/docs/SKILL.md|Area and Symptom lines
@@ -254,6 +257,91 @@ done <<< "$pins11"
 n11=$(grep -o '/a:commit-live-test' "$root/skills/commit/SKILL.md" 2>/dev/null | wc -l)
 [ "$n11" -ge 3 ] || bad "skills/commit/SKILL.md names /a:commit-live-test $n11 times, expected 3 (run-alone list, ship as is, clean review)"
 
+# pins added by feature 15 (the known failure patterns): file|lines expected|text; the count is exact, so one
+# phrase cannot stand for two places and a phrase that must be gone is 0
+pins15=$(cat <<'PINS'
+skills/docs/SKILL.md|1|patterns-path
+skills/docs/SKILL.md|1|pattern list read-only
+skills/plan/SKILL.md|1|### Known failure patterns
+skills/plan/SKILL.md|1|every matching pattern has a row
+skills/review/SKILL.md|1|every group whose keywords match what the plan touches
+skills/review/SKILL.md|1|Known failure patterns table missed
+skills/build-review/SKILL.md|1|every group whose keywords match what the diff touches
+skills/build-review/SKILL.md|1|each matching entry present or absent
+skills/docs/SKILL.md|1|joins at once
+skills/docs/SKILL.md|0|the merge rule below
+skills/review/SKILL.md|1|joins the list at once
+skills/build-review/SKILL.md|1|joins the list at once
+skills/commit-triage/SKILL.md|1|reinforces or adds each pattern
+skills/commit-triage/SKILL.md|1|new comments only
+skills/commit-triage/SKILL.md|1|while the user reads the report
+skills/close/SKILL.md|1|catches up
+templates/lessons.md|1|Applies to:
+templates/lessons.md|0|Incidents:
+templates/lessons.md|0|written by /a:close or a person
+hooks/analyse.sh|0|patterns.md
+hooks/analyse.sh|0|lessons
+hooks/analyse.sh|0|P block
+hooks/analyse.sh|0|Incidents
+hooks/analyse.sh|0|pattern_of
+skills/docs/SKILL.md|1|reinforce only the more specific one
+skills/docs/SKILL.md|1|pattern list not found
+skills/commit-triage/SKILL.md|1|patterns not recorded:
+hooks/analyse.sh|0|set_field
+skills/close/SKILL.md|1|keeps the older shape
+hooks/analyse.sh|0|--add-dir
+hooks/analyse.sh|1|attempts.txt
+skills/docs/SKILL.md|1|never a whole-file Write
+patterns.md|1|## Index
+skills/docs/SKILL.md|1|group A always
+skills/docs/SKILL.md|1|never an entry of a group that did not match
+skills/plan/SKILL.md|1|every ★ entry of those groups
+skills/review/SKILL.md|1|a ★ entry of a matched group
+skills/build-review/SKILL.md|1|every ★ entry of the matched groups
+skills/commit-triage/SKILL.md|1|#<n> → <entry>
+skills/plan/SKILL.md|1|Never decide what is the user's
+skills/plan/SKILL.md|1|Size the plan to the ask
+skills/plan/SKILL.md|1|verified before the plan is shown
+skills/plan/SKILL.md|1|a reading is not a decision
+skills/plan/SKILL.md|1|Target: the repository
+skills/plan/SKILL.md|1|every route and writer
+skills/plan/SKILL.md|1|stands alone in the reply
+skills/docs/SKILL.md|1|a writer never adds or removes a ★
+patterns.md|1|## C · Data, server and access
+patterns.md|1|the Index is changed only by a person
+templates/lessons.md|0|the class, 4–5 examples
+PINS
+)
+while IFS='|' read -r file want text; do
+  [ -n "$file" ] || continue
+  got=$(grep -cF -- "$text" "$root/$file" 2>/dev/null); got=${got:-0}
+  [ "$got" = "$want" ] || bad "feature 15: $file has $got line(s) with \"$text\", expected $want"
+done <<< "$pins15"
+[ -f "$root/patterns.md" ] || bad "feature 15: patterns.md is missing"
+# feature 15.4: patterns.md is grouped. Every entry sits under a group heading ("## <letter> · ", five or more
+# groups: the rules allow a new one) and carries that group's letter; any other "## " heading ends the group;
+# Look for has at most five lines; one Count line per entry
+if [ -f "$root/patterns.md" ]; then
+  pg=""; pe=0; pc=0; plk=0; pn=0; id=""; ec=0
+  # one Count line per entry: checked when the next entry or heading starts, and at the end
+  endentry() { [ -z "$id" ] || [ "$ec" = 1 ] || bad "feature 15.4: patterns.md entry ${id%% *} has $ec Count lines, expected 1"; id=""; ec=0; }
+  while IFS= read -r l; do
+    case "$l" in
+      "## "[A-Z]" · "*) endentry; pg=${l:3:1};;
+      "## "*) endentry; pg="";;
+      "### "*) endentry; pe=$((pe+1)); plk=0; pin=0; id=${l#"### "}; [ -n "$pg" ] && [ "${id:0:1}" = "$pg" ] || bad "feature 15.4: patterns.md entry '${l:0:60}' is not under its group's heading";;
+      "Look for:"*) pin=1; plk=0;;
+      "Do instead:"*) pin=0;;
+      "Count: "*) pc=$((pc+1)); ec=$((ec+1));;
+      "- "*) [ "${pin:-0}" = 1 ] && { plk=$((plk+1)); [ "$plk" -le 5 ] || bad "feature 15.4: patterns.md entry ${id%% *} has more than five Look for lines"; };;
+    esac
+  done < "$root/patterns.md"
+  endentry
+  pn=$(grep -c '^## [A-Z] · ' "$root/patterns.md")
+  [ "$pn" -ge 5 ] || bad "feature 15.4: patterns.md has $pn group headings, expected 5 or more"
+  [ "$pe" -gt 0 ] && [ "$pe" = "$pc" ] || bad "feature 15.4: patterns.md has $pe entries and $pc Count lines"
+fi
+
 # ---- report (never fails)
 for f in "$root"/hooks/*.md; do
   [ -f "$f" ] || continue
@@ -272,7 +360,7 @@ for f in "$root"/skills/*/SKILL.md; do
   printf '  skill      %-14s %6s B %6s chars ~%5s tokens%s\n' "$d" "$b" "$c" "$t" "$note"
 done
 # ---- 4. the fixtures added by feature 3 run beside the guard (a missing file fails visibly)
-for t in start-fixtures resume-fixtures statusline-fixtures; do
+for t in start-fixtures resume-fixtures status-fixtures statusline-fixtures; do
   if [ -f "$root/tests/$t.sh" ]; then
     o=$(bash "$root/tests/$t.sh" 2>&1) || { printf '%s\n' "$o" | grep -E 'FAIL|passed'; bad "tests/$t.sh failed"; }
   else bad "tests/$t.sh is missing"; fi

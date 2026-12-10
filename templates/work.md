@@ -15,7 +15,7 @@ Lean check: plan pending · build pending
 Build review: pending
 Pointer: <pointer>
 Last done: none
-Next: <next action>
+Next: <next action (heading to read for it, if beyond the always-read sections)>
 Opened: <date time>
 Updated: <date time>
 Continues: none

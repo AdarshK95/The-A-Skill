@@ -4,7 +4,7 @@
 # The learning folder is at the user level, so what is learned carries across projects:
 #   <claude folder>/a-skill/learning/
 #     analysed.md      the analysis of each correction incident, with what it concluded and decided (kept)
-#   the raw failure incidents and patterns are in ~/.a-skill/failures/, outside the claude folder (see analyse.sh)
+#   the raw failure incidents are in ~/.a-skill/failures/, outside the claude folder (see analyse.sh); the global pattern list is patterns.md in the skill repository (skills/docs/SKILL.md)
 #     instincts.md     what was learned: fires|trigger|action|source|retire, one per line
 #     phrases.txt      candidate correction signals; the analysis adds to it, guarded by phrases-negative.txt
 #     tool-log.txt     automatic log of tool calls; deleted after analysis, never archived
