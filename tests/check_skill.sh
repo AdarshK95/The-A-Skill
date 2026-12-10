@@ -310,6 +310,8 @@ skills/docs/SKILL.md|1|a writer never adds or removes a ★
 patterns.md|1|## C · Data, server and access
 patterns.md|1|the Index is changed only by a person
 templates/lessons.md|0|the class, 4–5 examples
+skills/docs/SKILL.md|1|search group A first, then the group where the code lives
+patterns.md|1|Search group A first, then the group where the code lives
 PINS
 )
 while IFS='|' read -r file want text; do

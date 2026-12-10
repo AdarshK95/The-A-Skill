@@ -17,7 +17,8 @@ Read this first. Look at what the change touches: its files, language, framework
 | E · Tests, docs and repo | what checks or describes the code, and the change as a whole | test, spec, fixture, README, docs, comment, changelog, pull request |
 
 <!-- RULES for writing
-Search first: pick the group by where the code lives, then the entry for the same mistake in that group.
+Search group A first, then the group where the code lives; reinforce the entry for the same mistake wherever it is.
+A new entry goes in A when the mistake can happen in any code, otherwise in the group where the code lives.
 Same mistake: reinforce it, never duplicate. Fold a new sign into an existing line where you can,
 add a line only for a sign not covered, Count +1, update Last seen.
 Entry: "### <group letter><n> · <title>". The title says what the code does wrong, in words that appear
