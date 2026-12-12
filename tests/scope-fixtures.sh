@@ -18,8 +18,8 @@ printf 'name: x\ndocs: _docs\ncode_scope: hooks, src/app.ts, tests/\ncheck: true
 # its Windows form, as Claude Code sends it (cygpath when present, else the POSIX form)
 w=$(cygpath -w "$p" 2>/dev/null) || w=$p
 
-o=$(edit s1 "$w" "$w\\hooks\\guard.sh"); [ -z "$o" ] && ok "inside code_scope (Windows path, doubled backslashes): silent" || bad "inside Windows" "$o"
-o=$(edit s1 "$p" "$p/hooks/guard.sh"); [ -z "$o" ] && ok "inside code_scope (POSIX path): silent" || bad "inside POSIX" "$o"
+o=$(edit s1 "$w" "$w\\hooks\\scope.sh"); [ -z "$o" ] && ok "inside code_scope (Windows path, doubled backslashes): silent" || bad "inside Windows" "$o"
+o=$(edit s1 "$p" "$p/hooks/scope.sh"); [ -z "$o" ] && ok "inside code_scope (POSIX path): silent" || bad "inside POSIX" "$o"
 o=$(edit s1 "$w" "$w\\src\\app.ts"); [ -z "$o" ] && ok "an exact file in code_scope: silent" || bad "exact file" "$o"
 o=$(edit s1 "$w" "$w\\tests\\x.sh" Write); [ -z "$o" ] && ok "a scope item written with a trailing /: silent" || bad "trailing /" "$o"
 o=$(edit s1 "$w" "$w\\_docs\\board.md"); [ -z "$o" ] && ok "the docs folder: silent" || bad "docs" "$o"
@@ -69,6 +69,26 @@ o=$(edit s1 "$d" "$d/docs/board.md"); [ -z "$o" ] && ok "docs_root: the docs fol
 
 # unreadable input
 o=$(printf '{"session_id":"s4"}' | SCOPE_STATE_DIR="$tmp/st" bash "$hook"); [[ $o != *permissionDecision* && $(msg "$o") == "The A Skill scope: could not read the file path; not checked" ]] && ok "unreadable input: says so, no decision" || bad "unreadable" "$o"
+
+# ---- A-OUT (feature 16): a subagent writes its own report with no prompt; a:reporter writes nothing else
+rr=$tmp/runs; command -v cygpath >/dev/null 2>&1 && rr=$(cygpath -m "$tmp")/runs
+mkdir -p "$rr/proj"
+# sub <agent_type> <agent_id> <path> [tool]: a PreToolUse input as a subagent's Write arrives (real shape from the live test)
+sub() { printf '{"session_id":"as1","cwd":"%s","permission_mode":"auto","agent_id":"%s","agent_type":"%s","hook_event_name":"PreToolUse","tool_name":"%s","tool_input":{"file_path":"%s","content":"x"}}' "$(esc "$w")" "$2" "$1" "${4:-Write}" "$(esc "$3")" | AOUT_RUNS="$rr" SCOPE_STATE_DIR="$tmp/st" bash "$hook"; }
+id=ab12cd34ef56
+o=$(sub general-purpose $id "$rr/proj/16-03-review-ab12cd.md"); [[ $o == *'"permissionDecision":"allow"'* ]] && ok "A-OUT: a general-purpose subagent writes its own report with no prompt" || bad "own report allowed" "$o"
+o=$(sub a:reporter $id "$rr/proj/16-03-review-ab12cd.md"); [[ $o == *'"permissionDecision":"allow"'* ]] && ok "A-OUT: a:reporter writes its own report with no prompt" || bad "reporter own report" "$o"
+o=$(sub a:reporter $id "$rr/proj/16-03-review-ab12cd.md" Edit); [[ $o == *'"permissionDecision":"allow"'* ]] && ok "A-OUT: ... also with Edit (the one reformat)" || bad "own report by Edit" "$o"
+o=$(sub a:reporter $id "$rr/proj/16-03-review-ffffff.md"); [[ $o == *'"permissionDecision":"deny"'* ]] && ok "A-OUT: a:reporter is refused another agent's report" || bad "reporter other report" "$o"
+o=$(sub a:reporter $id "$w/hooks/scope.sh"); [[ $o == *'"permissionDecision":"deny"'* ]] && ok "A-OUT: a:reporter is refused a source file" || bad "reporter source" "$o"
+o=$(sub a:reporter $id "$p/.a/notes.md"); [[ $o == *'"permissionDecision":"deny"'* ]] && ok "A-OUT: a:reporter is refused a file in the project's settings folder" || bad "reporter settings" "$o"
+o=$(sub a:reporter $id "$rr/proj/../../x-ab12cd.md"); [[ $o == *'"permissionDecision":"deny"'* ]] && ok "A-OUT: a:reporter is refused a .. path out of the runs folder" || bad "reporter .." "$o"
+o=$(sub a:reporter $id "C:/Windows/Temp/x-ab12cd.md"); [[ $o == *'"permissionDecision":"deny"'* ]] && ok "A-OUT: a:reporter is refused a name ending -id6.md outside the runs folder" || bad "reporter outside" "$o"
+o=$(sub general-purpose $id "$rr/proj/16-03-review-ffffff.md"); [ -z "$o" ] && ok "A-OUT: a general-purpose subagent writing another agent's report is left to the normal prompt" || bad "other report, general" "$o"
+o=$(sub general-purpose $id "$w/hooks/scope.sh"); [ -z "$o" ] && ok "A-OUT: a general-purpose subagent's other writes are unchanged (inside code_scope: silent)" || bad "general other write" "$o"
+o=$(sub council:reviewer $id "$rr/proj/16-03-review-ab12cd.md"); [ -z "$o" ] && ok "A-OUT: another plugin's agent is not touched" || bad "other plugin" "$o"
+o=$(sub "" $id "$rr/proj/16-03-review-ab12cd.md"); [ -z "$o" ] && ok "A-OUT: an empty agent_type (Claude Code's own agent) is not touched" || bad "empty type" "$o"
+o=$(printf '{"session_id":"as2","cwd":"%s","tool_name":"Write","tool_input":{"file_path":"%s","content":"x"}}' "$(esc "$w")" "$(esc "$rr/proj/16-03-review-ab12cd.md")" | AOUT_RUNS="$rr" SCOPE_STATE_DIR="$tmp/st" bash "$hook"); [ -z "$o" ] && ok "A-OUT: the main agent (no agent_id) is not touched" || bad "main agent" "$o"
 
 printf '\n%s passed, %s failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

@@ -6,7 +6,7 @@
 #      and the description is within Claude Code's documented 1,536-character listing cap
 #      (code.claude.com/docs/en/skills: description + when_to_use are truncated at 1,536 characters).
 #   2. the load-bearing sentences are still there (PINNED below): a reword cannot silently drop them.
-#   3. (report only) non-ASCII characters in hook text files are listed: session.md and turn.md are frozen and carry some.
+#   3. (report only) non-ASCII characters in hook text files are listed: session.md and turn.md are frozen and carry some (session.md gained one line, CONTEXT, on the user's word: feature 16, Q21, I10).
 # Reports (these never fail the run): sizes in bytes, characters and an estimate of tokens (characters / 4).
 # There is NO size cap here. The docs say that after compaction Claude Code keeps the first 5,000 tokens of each
 # invoked skill; the report shows each skill against that figure as information only.
@@ -58,6 +58,7 @@ hooks/session.md|Never start the next stage yourself
 hooks/session.md|Never cut: validation at trust boundaries, handling of data loss, security, privacy, accessibility, compatibility
 hooks/session.md|Never call work done without a check that fails when the work is wrong
 hooks/session.md|Never print a secret
+hooks/session.md|At the start of a session, read the a:context skill
 skills/build/SKILL.md|A plan being ready is never a go.
 skills/review/SKILL.md|- Identity:
 skills/review/SKILL.md|- Evidence:
@@ -93,6 +94,38 @@ while IFS='|' read -r file text; do
   [ -n "$file" ] || continue
   grep -qF -- "$text" "$root/$file" 2>/dev/null || bad "J-121 sentence missing from $file: $text"
 done <<< "$pins2"
+
+# pins added by feature 16 (the A-OUT contract): each sentence is in its file once; a reword cannot silently drop it
+pins16=$(cat <<'PINS'
+skills/report/SKILL.md|helpers are given a pointer to it automatically when they start
+skills/report/SKILL.md|`A-OUT: DIRECT` for a small answer you will use at once
+skills/report/SKILL.md|`A-OUT: REPORT <feature>-<nn>-<title>` when the result is long
+skills/report/SKILL.md|print `A-OUT-FILE: <path>` as the last line
+skills/context/SKILL.md|a saving that risks one of them is no saving
+skills/context/SKILL.md|it saves your context, not total tokens
+skills/context/SKILL.md|prefer that copy unless the file has changed since
+skills/context/SKILL.md|Never poll in a loop
+skills/report/SKILL.md|Open more only if the task needs it, and never the whole file
+skills/report/SKILL.md|Never rerun a helper or a script to get the format right or to recover its output
+agents/reporter.md|you may write only your own report file
+skills/review/SKILL.md|A-OUT: REPORT <feature>-<nn>-review
+skills/review/SKILL.md|Your report is the deliverable
+skills/build-review/SKILL.md|A-OUT: REPORT <feature>-<nn>-build-review
+skills/build-review/SKILL.md|Your report is the deliverable
+skills/rootcause/SKILL.md|Each lane writes its report
+skills/rootcause-leave-no-stone-unturned/phases/3-hunt.md|Fresh `a:reporter` subagents
+skills/rootcause-leave-no-stone-unturned/phases/4-verify-report.md|It writes its report
+skills/rootcause-leave-no-stone-unturned/phases/2-cards.md|the line `A-OUT: DIRECT`
+skills/commit-triage/SKILL.md|the line `A-OUT: DIRECT`
+templates/agent-output.md|Never put the report in your reply
+hooks/aout-start.sh|never redo work
+PINS
+)
+while IFS='|' read -r file text; do
+  [ -n "$file" ] || continue
+  n=$(grep -cF -- "$text" "$root/$file" 2>/dev/null)
+  [ "${n:-0}" -ge 1 ] || bad "feature 16 sentence missing from $file: $text"
+done <<< "$pins16"
 
 # pins added by feature 3 (the lessons from the Cognee comparison): each rule that was added to a skill file
 pins3=$(cat <<'PINS'

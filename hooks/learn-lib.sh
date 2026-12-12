@@ -1,5 +1,5 @@
 #!/bin/bash
-# Shared helpers for the learning hooks, and the JSON and path helpers of guard.sh and scope.sh. Sourced, never run.
+# Shared helpers for the learning hooks, and the JSON and path helpers of scope.sh. Sourced, never run.
 # Bash builtins only.
 # The learning folder is at the user level, so what is learned carries across projects:
 #   <claude folder>/a-skill/learning/
@@ -22,8 +22,8 @@ learn_init() {
 learn_esc() { REPLY=${1//\\/\\\\}; REPLY=${REPLY//\"/\\\"}; REPLY=${REPLY//$'\n'/\\n}; REPLY=${REPLY//$'\r'/}; REPLY=${REPLY//$'\t'/ }; }
 
 # json_str <json> <key>: REPLY = the decoded JSON string value of the first "<key>": "..." in the text; returns 1 if
-# absent. Escaped quotes and backslashes are decoded, so a value that holds \" is read whole (also used by guard.sh
-# and scope.sh).
+# absent. Escaped quotes and backslashes are decoded, so a value that holds \" is read whole (also used by
+# scope.sh).
 json_str() {
   local v=$1
   [[ $v == *"\"$2\""* ]] || { REPLY=""; return 1; }

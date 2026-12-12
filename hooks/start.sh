@@ -22,6 +22,24 @@ if [ -f "$here/statusline-shim.sh" ]; then
   [ "$have" = "$new" ] || cp "$here/statusline-shim.sh" "$st/statusline.sh"
 fi
 
+# 1c. the A-OUT report folder (feature 16): files older than 30 days under ~/.a-skill/runs are deleted, in the background and
+#     only there (the path must end in /.a-skill/runs), at most once a day. An error is kept in <runs>/.state/cleanup.err and told, in one line,
+#     at the next start, so a failed cleanup is never silent.
+cmsg=""
+runs=${AOUT_RUNS:-}
+if [ -z "$runs" ]; then if [ -n "$USERPROFILE" ]; then runs=${USERPROFILE//\\//}/.a-skill/runs; else runs=$HOME/.a-skill/runs; fi; fi
+if [[ $runs == */.a-skill/runs && -d $runs ]]; then
+  cerr="$runs/.state/cleanup.err"
+  if [ -s "$cerr" ]; then ce=$(< "$cerr"); ce=${ce%%$'\n'*}; cmsg="the cleanup of old A-OUT reports failed last time ($ce)."; rm -f "$cerr"; fi
+  # the deleting runs at most once a day (the other starts cost only these builtin tests)
+  printf -v today '%(%Y%m%d)T' -1; last=""; [ -f "$runs/.state/last-cleanup" ] && last=$(< "$runs/.state/last-cleanup")
+  if [ "$last" != "$today" ]; then
+    [ -d "$runs/.state" ] || mkdir -p "$runs/.state" 2>/dev/null
+    printf '%s' "$today" > "$runs/.state/last-cleanup" 2>/dev/null
+    ( find "$runs" -type f -mtime +30 -delete 2>"$cerr.tmp"; if [ -s "$cerr.tmp" ]; then mv -f "$cerr.tmp" "$cerr"; else rm -f "$cerr.tmp"; fi ) </dev/null >/dev/null 2>&1 &
+  fi
+fi
+
 # 1b. the learning folder (user level): seed files, the path of the Claude Code program (the analysis needs it,
 #     and it is not on the path inside a hook), and the instincts that fire at session start
 . "$here/learn-lib.sh"
@@ -96,6 +114,7 @@ if [ -n "$best" ]; then
 fi
 [ -n "$msg" ] && um="$um The A Skill: $msg"
 [ -n "$lmsg" ] && um="$um The A Skill: $lmsg"
+[ -n "$cmsg" ] && um="$um The A Skill: $cmsg"
 esc() { REPLY=${1//\\/\\\\}; REPLY=${REPLY//\"/\\\"}; REPLY=${REPLY//$'\n'/\\n}; REPLY=${REPLY//$'\t'/ }; }
 [ -z "$um$add" ] && exit 0
 esc "$um"; um=$REPLY; esc "$add"; add=$REPLY

@@ -4,7 +4,8 @@
 # file outside the project is not checked. Prints a line whenever it asks, and once per session when code_scope is not
 # set. The project is the folder above the file that holds .a/project.md (named in the line when it is not the
 # session's own, Q10); . and .. are resolved first, \\server\share and :stream forms too. Edits made
-# through Bash or PowerShell are not seen here (the guard watches .a/project.md); 8.3 short names are not expanded.
+# through Bash or PowerShell are not seen here, .a/project.md included; 8.3 short names are not expanded.
+# It also lets a subagent write its own A-OUT report with no prompt, and keeps a:reporter to that one file (see below).
 # Bash builtins only.
 [ -n "$A_SKILL_LEARNING" ] && exit 0
 IFS= read -r -d '' in
@@ -37,6 +38,27 @@ low "$fp"; fl=$REPLY
 
 # .a/project.md always asks, whatever code_scope says, also when the file is being created
 case "$fl" in */.a/project.md|.a/project.md) ask "$fp" "the A Skill settings (.a/project.md), which only you change";; esac
+
+# A-OUT (feature 16): a SUBAGENT may write ITS OWN report, a file in the runs folder (~/.a-skill/runs/<project>/) whose name ends
+# with -<first 6 characters of its agent id>.md, with no prompt (writes outside the project need approval in the default mode);
+# the plugin's own a:reporter agent type may write nothing else. Another plugin's agents, an empty agent_type (Claude Code's own
+# agents) and the main agent are not touched here. aout-lib.sh is read only for a subagent's call.
+if [[ $in == *'"agent_id"'* ]]; then
+  . "$here/aout-lib.sh"
+  if aout_get "$in" agent_id && [ -n "$REPLY" ]; then
+    aid=$REPLY; aout_get "$in" agent_type; at=$REPLY
+    if ! aout_skip "$at"; then
+      if aout_in_runs "$fp" && [[ $REPLY == *"-${aid:0:6}.md" ]]; then
+        printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow","permissionDecisionReason":"A-OUT: a subagent writes its own report"}}'
+        exit 0
+      elif [ "$at" = "a:reporter" ]; then
+        learn_esc "The A Skill scope: a:reporter writes only its own report (a file in the runs folder ending -${aid:0:6}.md), not $fp"; m=$REPLY
+        printf '{"systemMessage":"%s","hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s"}}' "$m" "$m"
+        exit 0
+      fi
+    fi
+  fi
+fi
 
 # the project: from the file's own folder up to the folder that holds .a/project.md (not from cwd, which can move)
 # proj_of <folder>: REPLY = the nearest folder at or above it that holds .a/project.md, or empty

@@ -62,6 +62,9 @@ Before presenting anything others will rely on (a list, a rule, a detector, a sc
 ASK WELL
 Look facts up yourself. Ask only decisions that change the design, all at once. Each question: what it is about in plain words, two or three options with the consequence of each, your recommendation and why. No codes. No jargon the user did not use.
 
+CONTEXT
+At the start of a session, read the a:context skill: how to keep this conversation lean while doing the work well.
+
 SUBAGENTS
 Start a subagent with fresh context and give it only its task, the scope, the rules that apply and the references it needs, never this chat.
 

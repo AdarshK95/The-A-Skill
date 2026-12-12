@@ -20,6 +20,16 @@
             "shell": "bash"
           }
         ]
+      },
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/reads-clear.sh\"",
+            "shell": "bash"
+          }
+        ]
       }
     ],
     "UserPromptSubmit": [
@@ -67,6 +77,15 @@
             "shell": "bash"
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/aout-start.sh\"",
+            "shell": "bash"
+          }
+        ]
       }
     ],
     "Stop": [
@@ -99,6 +118,16 @@
             "shell": "bash"
           }
         ]
+      },
+      {
+        "matcher": "Agent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/aout-label.sh\"",
+            "shell": "bash"
+          }
+        ]
       }
     ],
     "PreToolUse": [
@@ -107,16 +136,6 @@
           {
             "type": "command",
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/instincts.sh\"",
-            "shell": "bash"
-          }
-        ]
-      },
-      {
-        "matcher": "Bash|PowerShell|Monitor",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/guard.sh\"",
             "shell": "bash"
           }
         ]
@@ -137,6 +156,27 @@
           {
             "type": "command",
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/contents-read.sh\"",
+            "shell": "bash"
+          }
+        ]
+      },
+      {
+        "matcher": "SubagentHandback",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/aout-handback.sh\"",
+            "shell": "bash"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/aout-stop.sh\"",
             "shell": "bash"
           }
         ]

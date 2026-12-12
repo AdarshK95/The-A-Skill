@@ -42,7 +42,7 @@ Look for:
 - a loading, failed or partial result treated as ready; a busy flag never reset after an error
 - a fallback value that hides that the real value is missing
 Do instead: tell "missing" apart from "failed"; show the failure; never run a write on a read that failed.
-Count: 118 · Last seen: 2026-12-10
+Count: 120 · Last seen: 2026-12-12
 
 ### A2 · ★ A save can run twice, or an older response overwrites a newer one
 Applies to: any action or request that changes or loads state (save, submit, toggle, refresh, background job) and similar
@@ -82,7 +82,7 @@ Look for:
 - values not trimmed or normalised before compare or store
 - a check on the client only, none on the server
 Do instead: validate and normalise at the server boundary; reject reserved names; escape on output.
-Count: 54 · Last seen: 2026-12-10
+Count: 55 · Last seen: 2026-12-12
 
 ### A6 · The code does not do what the ticket or comment says in an edge case
 Applies to: any branch of business logic (empty list, first run, zero, missing optional field, last page) and similar
@@ -91,7 +91,7 @@ Look for:
 - an early return or condition that skips a required step
 - two flows that should match (create and edit, single and bulk) behave differently
 Do instead: list the edge cases from the stated behaviour and walk each through the code before calling it done.
-Count: 59 · Last seen: 2026-12-10
+Count: 60 · Last seen: 2026-12-12
 
 ### A7 · A list, total or filter is built from the wrong or partial set of records
 Applies to: any search, filter, grouping, count or join (people list, totals, options, dedupe) and similar
@@ -296,7 +296,7 @@ Look for:
 - a test placed or named so the default test command never runs it
 - a test that needs a live service or changes global state for other tests
 Do instead: write the test first and see it fail; run it with the project's own test command; isolate it.
-Count: 20 · Last seen: 2026-12-10
+Count: 21 · Last seen: 2026-12-11
 
 ### E2 · A doc, comment or message says something the code does not do
 Applies to: any README, docstring, code comment, UI text or PR description and similar
@@ -304,7 +304,7 @@ Look for:
 - a described behaviour, default or command that the code no longer has
 - an example that would fail if run
 Do instead: update the words in the same change as the behaviour.
-Count: 34 · Last seen: 2026-12-10
+Count: 35 · Last seen: 2026-12-12
 
 ### E3 · The change carries typos, dead code or unrelated edits
 Applies to: any diff as a whole (user-facing text, new functions, renamed code, files outside the stated goal) and similar
