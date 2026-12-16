@@ -1,0 +1,16 @@
+# Ordinary coding prompts that must NEVER fire the phrase hook (a regression fixture). A phrase the analysis adds on its own is blocked if it fires on any line here. Add more lines freely.
+Please add a login button to the page
+The function you wrote works great, now add caching
+Make the answer shorter, not too long
+never mutate state in the reducer
+this test fails: ```Error: boom failed```
+Why does the build fail against the staging server?
+revert the last commit and try again
+I wanted to add a new screen
+there is a bug in the parser, can you fix it
+Don't touch the database migrations
+you didn't need to rename the file but it is fine
+did you check if the cache is warm?
+you haven't pushed yet, right?
+Why are you using a mutex here? Explain the design.
+Why did you choose Postgres in the schema?

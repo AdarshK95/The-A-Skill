@@ -1,0 +1,17 @@
+{
+  "name": "a-skill",
+  "owner": {
+    "name": "AdarshK95"
+  },
+  "plugins": [
+    {
+      "name": "a",
+      "source": "./",
+      "description": "The A Skill: plan before you build, prove it is done, say what was not checked.",
+      "author": {
+        "name": "AdarshK95"
+      }
+    }
+  ],
+  "description": "Plan-first working rules and commands for Claude Code: plan before you build, prove it is done, say what was not checked."
+}
