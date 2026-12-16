@@ -1,0 +1,70 @@
+# The destructive-command guard's patterns (read by hooks/guard.sh before every Bash, PowerShell and Monitor call).
+# One pattern per line: kind|case|program|need|any|why
+#   kind  del   a delete: asks unless every path it names is scratch (then it is let through, with a line); for ci
+#               patterns a word like /s is a cmd flag, for cs patterns it is a path (/c is the C: drive in Git Bash)
+#         any   always asks
+#         out   asks when a path it names is absolute or ~ and outside the session's folder (cwd), and not scratch
+#         proj  asks when a word names .a/project.md (the A Skill settings (code_scope, the check command): only the user changes them)
+#         text  program is a glob on the whole segment (lowercased); need is an "unless" glob; any is unused
+#   globs are bash globs: [ and ] make a character class, so write \[ and \] for a literal bracket
+#   case  cs: words compared as written; ci: words lowercased first (PowerShell and cmd ignore case)
+#   program  the command word(s), comma separated (a path before it and .exe after it are ignored)
+#   need     words that must all be present after the program (comma separated), or *
+#   any      at least one word after the program must match one of these globs (comma separated), or *
+# A segment is one command: the whole command is split at ; & | && || newlines $( ` ( ) { } and at the -c, -Command and /c of
+# a nested shell and find -exec; leading keywords (if, then, do, !, eval, %), wrappers (sudo, xargs, timeout, nice, env,
+# nohup, time, exec, command, npx, bunx, with their own options) and VAR=value words are dropped.
+# Lines starting with # are comments. Add lines freely; tests/guard-fixtures.sh has a case for each kind.
+
+# deletes (scratch paths are let through)
+del|cs|rm|*|-[rR]*,-[a-zA-Z]*[rR]*,--recursive|recursive delete
+del|ci|remove-item,ri,rm,del,erase,rd,rmdir|*|-r*,-fo*|recursive or forced delete (PowerShell)
+del|ci|rd,rmdir,del,erase|*|/s|recursive delete (cmd)
+out|cs|rm,unlink,shred|*|*|delete outside the session folder
+any|cs|find|*|-delete|find -delete
+any|cs|rsync|*|--delete*|rsync --delete
+any|cs|shred|*|*|shred overwrites files
+any|ci|format-volume,clear-disk,clear-content|*|*|wipes a disk or a file's content
+text|ci|*\[io.directory\]::delete*|-|*|.NET directory delete
+text|ci|*\[io.file\]::delete*|-|*|.NET file delete
+
+# git: history and work that cannot be got back
+any|cs|git|push|-f,-f[a-zA-Z]*,-[a-zA-Z]f*,--force,--force-with-lease*,+*,--mirror|force-push
+any|cs|git|push|--delete,-d,:*|remote branch delete
+any|cs|git|reset|--hard|git reset --hard discards changes
+any|cs|git|checkout|-f,--force,--,.|git checkout discards changes
+any|cs|git|restore|*|git restore discards changes
+any|cs|git|clean|-*f*,--force|git clean deletes untracked files
+any|cs|git|stash|drop,clear|git stash drop or clear
+any|cs|git|branch|-D|git branch -D deletes an unmerged branch
+any|cs|git|branch,--delete|--force,-f|git branch -D deletes an unmerged branch
+any|cs|git|switch|-f,--force,--discard-changes|git switch discards changes
+any|cs|git|worktree,remove|--force,-f|forced worktree remove
+any|cs|git|filter-branch|*|history rewrite
+any|cs|git|reflog|--expire=*|reflog expire
+
+# databases
+text|ci|*drop table*|-|*|DROP TABLE
+text|ci|*drop database*|-|*|DROP DATABASE
+text|ci|*truncate table*|-|*|TRUNCATE
+text|ci|*delete from*|*where*|*|DELETE without WHERE
+any|cs|dropdb|*|*|dropdb
+text|ci|*flushall*|-|*|FLUSHALL
+any|cs|prisma|migrate,reset|*|prisma migrate reset
+
+# cloud and containers
+any|cs|terraform|destroy|*|terraform destroy
+any|cs|aws|*|delete*,rm,rb|cloud delete (aws)
+any|cs|gcloud|*|delete|cloud delete (gcloud)
+any|cs|az|*|delete|cloud delete (az)
+any|cs|kubectl|delete|*|kubectl delete
+any|cs|docker|rm|-f,--force|docker rm -f
+any|cs|docker|system,prune|*|docker system prune
+
+# commands that cannot be inspected (PowerShell)
+any|ci|pwsh,powershell|*|-e,-ec,-en*,-encodedcommand|encoded command
+any|ci|iex,invoke-expression|*|*|runs a string as code
+
+# the A Skill settings (code_scope, the check command): only the user changes them
+proj|ci|tee,cp,mv,copy-item,move-item,set-content,add-content,out-file,sc,ac|*|*|writes .a/project.md
+proj|cs|sed|*|-i*|writes .a/project.md

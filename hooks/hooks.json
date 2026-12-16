@@ -1,0 +1,125 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -n \"$A_SKILL_LEARNING\" ] || cat \"${CLAUDE_PLUGIN_ROOT}/hooks/session.md\"",
+            "shell": "bash"
+          }
+        ]
+      },
+      {
+        "matcher": "startup|resume|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/start.sh\"",
+            "shell": "bash"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -n \"$A_SKILL_LEARNING\" ] || cat \"${CLAUDE_PLUGIN_ROOT}/hooks/turn.md\"",
+            "shell": "bash"
+          },
+          {
+            "type": "command",
+            "command": "[ -n \"$A_SKILL_LEARNING\" ] && exit 0\nin=$(cat | tr '\\n' ' ')\ns=$(printf '%s' \"$in\" | sed -n 's/.*\"session_id\" *: *\"\\([^\"]*\\)\".*/\\1/p')\np=-1\n[ -f \"/tmp/a-skill-status-$s\" ] && p=$(cut -d' ' -f1 \"/tmp/a-skill-status-$s\")\n[ \"$p\" -lt 0 ] 2>/dev/null && exit 0\nm=\"/tmp/a-skill-gate-$s\"; t=0\nfor x in 60 80 90 95; do [ \"$p\" -ge \"$x\" ] && t=$x; done\n[ \"$t\" -eq 0 ] && { rm -f \"$m\"; exit 0; }\nlast=0; [ -f \"$m\" ] && last=$(cat \"$m\")\n[ \"$t\" -lt 95 ] && [ \"$t\" -le \"$last\" ] && exit 0\nprintf '%s' \"$t\" > \"$m\"\nr=$(printf '%s' \"${CLAUDE_PLUGIN_ROOT}\" | sed 's/\\\\/\\//g')\ntxt=$(grep \"^$t|\" \"${CLAUDE_PLUGIN_ROOT}/hooks/context-gate.md\" | cut -d'|' -f2- | sed \"s|{ROOT}|$r|g\")\nif [ \"$t\" -eq 95 ]; then printf '{\"systemMessage\":\"The A Skill: context %s percent.\",\"hookSpecificOutput\":{\"hookEventName\":\"UserPromptSubmit\",\"additionalContext\":\"%s\"}}' \"$p\" \"$txt\"; else printf '{\"systemMessage\":\"The A Skill: %s\"}' \"$txt\"; fi\nexit 0",
+            "shell": "bash"
+          },
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/phrase.sh\"",
+            "shell": "bash"
+          },
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/breakdown.sh\"",
+            "shell": "bash"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/turnend.sh\"",
+            "shell": "bash"
+          },
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/contents-stop.sh\"",
+            "shell": "bash"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/monitor.sh\"",
+            "shell": "bash"
+          },
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/observe.sh\"",
+            "shell": "bash"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/instincts.sh\"",
+            "shell": "bash"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|PowerShell|Monitor",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/guard.sh\"",
+            "shell": "bash"
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/scope.sh\"",
+            "shell": "bash"
+          }
+        ]
+      },
+      {
+        "matcher": "Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/contents-read.sh\"",
+            "shell": "bash"
+          }
+        ]
+      }
+    ]
+  }
+}
