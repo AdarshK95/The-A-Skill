@@ -41,58 +41,43 @@ if [[ $runs == */.a-skill/runs && -d $runs ]]; then
   fi
 fi
 
-# 1d. daily update check: at most once a day, hooks/update-check.sh checks GitHub in the background against
-#     installed_plugins.json and writes <state>/update-available when a newer commit exists. Never touches project files.
+# 1d. update check (feature 22): hooks/update-check.sh asks GitHub in the background at every session start (one lookup, never waited
+#     for), and writes <state>/update-available when the copy that runs is behind. What is installed is worked out in hooks/update-lib.sh.
+#     The cached notice is checked against the running code at every start, so a notice that is already true of what runs is removed.
+#     Nothing is printed for a check that fails (its reason goes to update-check.log).
 umsg=""; uadd=""
-if [ -f "$cfg/plugins/installed_plugins.json" ] && [ -f "$here/update-check.sh" ]; then
-  a_now %Y%m%d; u_today=$REPLY; u_last=""; [ -f "$st/last-update-check" ] && u_last=$(< "$st/last-update-check")
-  if [ "$u_last" != "$u_today" ]; then
-    printf '%s' "$u_today" > "$st/last-update-check" 2>/dev/null
-    if [ "${A_SKILL_UPDATE_CHECK_NOW:-0}" = "1" ]; then
-      bash "$here/update-check.sh" "$cfg" "$st" >/dev/null 2>&1
-    else
-      bash "$here/update-check.sh" "$cfg" "$st" </dev/null >/dev/null 2>&1 &
-    fi
-  fi
+if [ -f "$cfg/plugins/installed_plugins.json" ] && [ -f "$here/update-check.sh" ] && [ -f "$here/update-lib.sh" ]; then
+  . "$here/update-lib.sh"
+  [ -e "$st/last-update-check" ] && rm -f "$st/last-update-check" 2>/dev/null   # day markers of the earlier designs: the check now runs at every start
+  [ -e "$st/update-check-ok" ] && rm -f "$st/update-check-ok" 2>/dev/null
+  case "${A_SKILL_UPDATE_CHECK_NOW:-}" in
+    1) bash "$here/update-check.sh" "$cfg" "$st" >/dev/null 2>&1;;      # a test: the check runs inside this start
+    skip) ;;                                                          # a test: no check at all
+    *) bash "$here/update-check.sh" "$cfg" "$st" </dev/null >/dev/null 2>&1 &;;
+  esac
   if [ -s "$st/update-available" ]; then
-    IFS='|' read -r u_old u_new u_mkt u_iv u_nv < "$st/update-available"
-    u_hex='^[0-9a-fA-F]{40}$'; u_mr='^[A-Za-z0-9._-]+$'
-    if [[ $u_old =~ $u_hex && $u_new =~ $u_hex && $u_mkt =~ $u_mr ]]; then
-      u_cur=""; u_ina=0
-      while IFS= read -r l; do
-        l=${l%$'\r'}
-        if [ "$u_ina" -eq 0 ]; then
-          case "$l" in *"\"a@$u_mkt\""*':'*) u_ina=1;; esac
-        else
-          case "$l" in
-            *'"gitCommitSha"'*) t=${l#*\"gitCommitSha\"}; t=${t#*:}; t=${t#*\"}; u_cur=${t%%\"*}; break;;
-            *']'*) break;;
-          esac
-        fi
-      done < "$cfg/plugins/installed_plugins.json"
-      if [ "$u_cur" = "$u_new" ]; then
-        rm -f "$st/update-available" 2>/dev/null
-      else
-        u_os=${u_cur:-$u_old}; u_os=${u_os:0:7}; u_ns=${u_new:0:7}
-        u_vre='^[0-9A-Za-z._+-]{1,30}$'; u_what="a new version"
-        [[ $u_nv =~ $u_vre && $u_iv =~ $u_vre && $u_nv != "$u_iv" ]] && u_what="version $u_nv (you have $u_iv)"
-        . "$here/update-pref.sh"; up_pref "$st"
-        u_pf="$st/update-preference"; u_pf=${u_pf//\\//}
-        u_to="Never update in the middle of work: this happens only now, before the user's first request, and the update loads after /reload-plugins or a new chat."
-        case "$UP_PREF" in
-          never|snooze) ;;   # the user's standing choice: no line and no question
-          auto)
-            umsg="$u_what is available. Auto-update is on: updating before your first request."
-            uadd="A Skill: a newer update of The A Skill is available on GitHub ($u_what, marketplace $u_mkt). The user chose auto-update ($u_pf says auto), so that is standing consent: before working on the user's first request, read $root/skills/skill-update/SKILL.md and do its steps 1 and 4 without asking (update only the plugin, never touch any user project file), then tell the user in one line what changed and that /reload-plugins or a new chat loads it, then carry on with their request. $u_to"
-            ;;
-          *)
-            umsg="$u_what is available. The agent will ask whether to update before starting your request."
-            uadd="A Skill: a newer update of The A Skill is available on GitHub ($u_what, marketplace $u_mkt). Before you do anything the user's first message asks for, put that request on hold and ask them, with the question tool if you have it: Yes (update now) / No (not now, ask again next session) / Don't ask me again / Snooze for 4 weeks. If they pick Don't ask me again, ask a second question: Auto-update always / Never update / Keep asking me every time. Then act: Yes: read $root/skills/skill-update/SKILL.md and do its steps 1 and 4 (the yes is the consent), update only the plugin, never touch any user project file. No: nothing, and do not ask again in this session. Auto-update always: write the single word auto to $u_pf, then update as for Yes. Never update: write never to $u_pf. Keep asking: write ask to $u_pf. Snooze: write snooze-until followed by the date 28 days from today (yyyy-mm-dd) to $u_pf. After any choice, say once: You can change this later in $u_pf (one line: ask, auto, never, or snooze-until yyyy-mm-dd). Then carry on with the user's request that was on hold. $u_to"
-            ;;
-        esac
-      fi
-    else
-      rm -f "$st/update-available" 2>/dev/null
+    IFS='|' read -r u_fmt u_old u_new u_mkt u_iv u_nv < "$st/update-available"
+    UP_ERR=""
+    if up_notice_ok "$cfg" "$root" "$u_fmt" "$u_old" "$u_new" "$u_mkt"; then
+      u_iv=${UP_VER:-$u_iv}
+      u_vre='^[0-9A-Za-z._+-]{1,30}$'; u_what="a new version"
+      [[ $u_nv =~ $u_vre && $u_iv =~ $u_vre && $u_nv != "$u_iv" ]] && u_what="version $u_nv (you have $u_iv)"
+      . "$here/update-pref.sh"; up_pref "$st"
+      u_pf="$st/update-preference"; u_pf=${u_pf//\\//}
+      u_to="Never update in the middle of work: this happens only now, before the user's first request, and the update loads after /reload-plugins or a new chat."
+      case "$UP_PREF" in
+        never|snooze) ;;   # the user's standing choice: no line and no question
+        auto)
+          umsg="$u_what is available. Auto-update is on: updating before your first request."
+          uadd="A Skill: a newer update of The A Skill is available on GitHub ($u_what, marketplace $u_mkt). The user chose auto-update ($u_pf says auto), so that is standing consent: before working on the user's first request, read $root/skills/skill-update/SKILL.md and do its steps 1 and 4 without asking (update only the plugin, never touch any user project file), then tell the user in one line what changed and that /reload-plugins or a new chat loads it, then carry on with their request. $u_to"
+          ;;
+        *)
+          umsg="$u_what is available. The agent will ask whether to update before starting your request."
+          uadd="A Skill: a newer update of The A Skill is available on GitHub ($u_what, marketplace $u_mkt). Before you do anything the user's first message asks for, put that request on hold and ask them, with the question tool if you have it: Yes (update now) / No (not now, ask again next session) / Don't ask me again / Snooze for 4 weeks. If they pick Don't ask me again, ask a second question: Auto-update always / Never update / Keep asking me every time. Then act: Yes: read $root/skills/skill-update/SKILL.md and do its steps 1 and 4 (the yes is the consent), update only the plugin, never touch any user project file. No: nothing, and do not ask again in this session. Auto-update always: write the single word auto to $u_pf, then update as for Yes. Never update: write never to $u_pf. Keep asking: write ask to $u_pf. Snooze: write snooze-until followed by the date 28 days from today (yyyy-mm-dd) to $u_pf. After any choice, say once: You can change this later in $u_pf (one line: ask, auto, never, or snooze-until yyyy-mm-dd). Then carry on with the user's request that was on hold. $u_to"
+          ;;
+      esac
+    elif [ "$UP_ERR" != error ]; then
+      rm -f "$st/update-available" 2>/dev/null   # not newer than what runs, an old format, or not ours: gone; a git that failed keeps it unshown
     fi
   fi
 fi

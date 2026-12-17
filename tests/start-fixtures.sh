@@ -217,7 +217,7 @@ r="$tmp/f19b"; mkmig "$r" OLD-ONE Review_ok none; mkmig "$r" OLD-TWO Realign non
 has "$o" "2 work files" && has "$o" "OLD-ONE" && has "$o" "OLD-TWO" && has "$o" "ask the user once" && has "$o" "Migration" && ! has "$o" "ready to continue" && ok "F19 R6: unstamped Review_ok and Realign files raise one fixed migration line (count and paths)" || bad "F19 migration line" "$(cut1 "$o")"
 printf 'considered_closed_migration: declined\n' >> "$r/.a/project.md"; o=$(runm "$r")
 ! has "$o" "ask the user once" && ok "F19 R6: the declined line in .a/project.md silences it" || bad "F19 declined" "$(cut1 "$o")"
-# ---- daily update check: checks origin via git ls-remote at most once a day, notifies on newer commit, clears once updated
+# ---- update check: asks origin via git ls-remote at every session start, notifies on newer commit, clears once updated
 u="$tmp/upd"; ucfg="$u/cfg"; uproj="$u/proj"; urem="$u/remote.git"; ucl="$u/clone"
 mkdir -p "$ucfg/plugins" "$uproj"
 git init --bare "$urem" >/dev/null 2>&1
@@ -251,18 +251,21 @@ cat > "$ucfg/plugins/known_marketplaces.json" <<EOF
   }
 }
 EOF
-o=$(printf '{}' | A_SKILL_UPDATE_CHECK_NOW=1 CLAUDE_PROJECT_DIR="$uproj" CLAUDE_CONFIG_DIR="$ucfg" CLAUDE_PLUGIN_ROOT="$here" bash "$here/hooks/start.sh")
+# the plugin folder these cases run: a copy of the hooks with no .git, the shape of a plugin-manager cache copy (the record decides);
+# the real checkout is a git folder and has its own cases below (feature 22)
+uroot="$u/root"; mkdir -p "$uroot/.claude-plugin"; cp -r "$here/hooks" "$uroot/hooks"; cp "$here/.claude-plugin/plugin.json" "$uroot/.claude-plugin/plugin.json"
+o=$(printf '{}' | A_SKILL_UPDATE_CHECK_NOW=1 CLAUDE_PROJECT_DIR="$uproj" CLAUDE_CONFIG_DIR="$ucfg" CLAUDE_PLUGIN_ROOT="$uroot" bash "$uroot/hooks/start.sh")
 has "$o" "a new version is available" && ! has "$o" "${newsha:0:7}" && has "$o" "skills/skill-update/SKILL.md" && ok "update check: newer commit on origin triggers systemMessage and model context" || bad "update check newer" "$(cut1 "$o")"
 printf '%s' "$o" | node -e 'JSON.parse(require("fs").readFileSync(0,"utf8"))' 2>/dev/null && ok "update check: output is valid JSON" || bad "update check json" "not valid"
 [ -z "$(ls -A "$uproj")" ] && ok "update check: never touches the user project folder" || bad "update check touched proj" "$(ls -A "$uproj")"
 # once installed_plugins.json matches the remote commit, the notice clears immediately
 sed "s/$oldsha/$newsha/" "$ucfg/plugins/installed_plugins.json" > "$ucfg/plugins/installed_plugins.json.tmp" && mv "$ucfg/plugins/installed_plugins.json.tmp" "$ucfg/plugins/installed_plugins.json"
-o=$(printf '{}' | CLAUDE_PROJECT_DIR="$uproj" CLAUDE_CONFIG_DIR="$ucfg" CLAUDE_PLUGIN_ROOT="$here" bash "$here/hooks/start.sh")
+o=$(printf '{}' | A_SKILL_UPDATE_CHECK_NOW=skip CLAUDE_PROJECT_DIR="$uproj" CLAUDE_CONFIG_DIR="$ucfg" CLAUDE_PLUGIN_ROOT="$uroot" bash "$uroot/hooks/start.sh")
 ! has "$o" "a newer version is available" && [ ! -f "$ucfg/a-skill/update-available" ] && ok "update check: notice clears automatically once updated" || bad "update check clear" "$(cut1 "$o")"
 # ---- update preference (ask / auto / never / snooze): what the user sees and what the model is told
 rm -f "$ucfg/a-skill/update-preference"; sed "s/$newsha/$oldsha/" "$ucfg/plugins/installed_plugins.json" > "$ucfg/plugins/installed_plugins.json.tmp" && mv "$ucfg/plugins/installed_plugins.json.tmp" "$ucfg/plugins/installed_plugins.json"
-printf '%s|%s|a-skill|0.3.5|0.3.7\n' "$oldsha" "$newsha" > "$ucfg/a-skill/update-available"
-runu() { printf '{}' | CLAUDE_PROJECT_DIR="$uproj" CLAUDE_CONFIG_DIR="$ucfg" CLAUDE_PLUGIN_ROOT="$here" bash "$here/hooks/start.sh"; }
+printf '2|%s|%s|a-skill|0.3.5|0.3.7\n' "$oldsha" "$newsha" > "$ucfg/a-skill/update-available"
+runu() { printf '{}' | A_SKILL_UPDATE_CHECK_NOW=skip CLAUDE_PROJECT_DIR="$uproj" CLAUDE_CONFIG_DIR="$ucfg" CLAUDE_PLUGIN_ROOT="$uroot" bash "$uroot/hooks/start.sh"; }
 o=$(runu)
 has "$o" "version 0.3.7 (you have 0.3.5) is available" && has "$o" "Snooze for 4 weeks" && has "$o" "Keep asking me every time" && has "$o" "update-preference" && ok "preference ask: the model is told to hold the request and ask the 4 options, then the 3 standing choices" || bad "pref ask" "$(cut1 "$o")"
 printf 'auto\n' > "$ucfg/a-skill/update-preference"; o=$(runu)
@@ -276,10 +279,108 @@ has "$o" "Snooze for 4 weeks" && ok "preference snooze (date passed): asks again
 printf 'ask\n' > "$ucfg/a-skill/update-preference"; o=$(runu)
 has "$o" "Snooze for 4 weeks" && ok "preference ask: asks" || bad "pref ask word" "$(cut1 "$o")"
 # the on-screen notice on the first message follows the same choice
-nt() { printf '{"session_id":"%s","prompt":"x"}' "$1" | CLAUDE_CONFIG_DIR="$ucfg" UN_STATE_DIR="$u" CLAUDE_PLUGIN_ROOT="$here" bash "$here/hooks/update-notice.sh"; }
+nt() { printf '{"session_id":"%s","prompt":"x"}' "$1" | CLAUDE_CONFIG_DIR="$ucfg" UN_STATE_DIR="$u" CLAUDE_PLUGIN_ROOT="$uroot" bash "$uroot/hooks/update-notice.sh"; }
 printf 'ask\n' > "$ucfg/a-skill/update-preference"; o=$(nt n1); has "$o" "version 0.3.7 is available (you have 0.3.5)" && has "$o" "will ask you" && ok "notice ask: names versions and says Claude will ask" || bad "notice ask" "$o"
 o=$(nt n1); [ -z "$o" ] && ok "notice: once per session" || bad "notice twice" "$o"
 printf 'auto\n' > "$ucfg/a-skill/update-preference"; o=$(nt n2); has "$o" "Auto-update is on" && ok "notice auto: says it updates" || bad "notice auto" "$o"
 printf 'never\n' > "$ucfg/a-skill/update-preference"; o=$(nt n3); [ -z "$o" ] && ok "notice never: silent" || bad "notice never" "$o"
 printf 'snooze-until 2999-01-01\n' > "$ucfg/a-skill/update-preference"; o=$(nt n4); [ -z "$o" ] && ok "notice snooze: silent" || bad "notice snooze" "$o"
+# ---- feature 22: "installed" is the copy that runs, not a record that can stand still. A plugin folder that is a git
+# checkout (a folder install: a clone registered as a directory marketplace) is compared by its own commit; a copy with no
+# .git (a plugin-manager cache copy, the cases above) by the record. A check that cannot finish shows nothing and writes
+# the reason to <state>/update-check.log.
+n="$tmp/f22"; mkdir -p "$n/proj"; nrem="$n/remote.git"; nseed="$n/seed"; nproj="$n/proj"
+git init --bare "$nrem" >/dev/null 2>&1; git clone "$nrem" "$nseed" >/dev/null 2>&1
+git -C "$nseed" config user.email test@example.com; git -C "$nseed" config user.name test
+cp -r "$here/hooks" "$nseed/hooks"; mkdir -p "$nseed/.claude-plugin"
+printf '{\n  "name": "a",\n  "version": "0.1.0"\n}\n' > "$nseed/.claude-plugin/plugin.json"
+git -C "$nseed" add -A >/dev/null 2>&1; git -C "$nseed" commit -m c1 >/dev/null 2>&1; c1=$(git -C "$nseed" rev-parse HEAD)
+git -C "$nseed" push origin HEAD >/dev/null 2>&1
+git clone "$nrem" "$n/run_absent" >/dev/null 2>&1      # a clone that has not fetched c2 (the normal case for a clone that is behind)
+printf '{\n  "name": "a",\n  "version": "0.2.0"\n}\n' > "$nseed/.claude-plugin/plugin.json"
+git -C "$nseed" commit -am c2 >/dev/null 2>&1; c2=$(git -C "$nseed" rev-parse HEAD); git -C "$nseed" push origin HEAD >/dev/null 2>&1
+git clone "$nrem" "$n/run_eq" >/dev/null 2>&1
+git clone "$nrem" "$n/run_behind" >/dev/null 2>&1; git -C "$n/run_behind" reset --hard "$c1" >/dev/null 2>&1   # has c2, runs c1
+git clone "$nrem" "$n/run_ahead" >/dev/null 2>&1
+git -C "$n/run_ahead" config user.email test@example.com; git -C "$n/run_ahead" config user.name test
+git -C "$n/run_ahead" commit --allow-empty -m local >/dev/null 2>&1                                          # unpushed: ahead of origin
+frozen=1111111111111111111111111111111111111111
+f22cfg() { # <config folder>: a record that stands still (an old commit, 0.0.1) and a directory marketplace
+  mkdir -p "$1/plugins" "$1/a-skill"
+  printf '{\n  "version": 2,\n  "plugins": {\n    "a@a-skill": [\n      {\n        "version": "0.0.1",\n        "gitCommitSha": "%s"\n      }\n    ]\n  }\n}\n' "$frozen" > "$1/plugins/installed_plugins.json"
+  printf '{\n  "a-skill": {\n    "source": {\n      "source": "directory",\n      "path": "%s"\n    }\n  }\n}\n' "$nseed" > "$1/plugins/known_marketplaces.json"
+}
+f22run() { # <config folder> <plugin folder> [now]: one session start; now=1 runs the check inside it
+  printf '{}' | A_SKILL_UPDATE_CHECK_NOW="${3:-skip}" CLAUDE_PROJECT_DIR="$nproj" CLAUDE_CONFIG_DIR="$1" CLAUDE_PLUGIN_ROOT="$2" bash "$2/hooks/start.sh"
+}
+f22log() { cat "$1/a-skill/update-check.log" 2>/dev/null; }
+today22=$(date +%Y%m%d)
+# (a) running = origin, the record frozen on an older commit: no notice (the reported defect)
+k="$n/ca"; f22cfg "$k"; o=$(f22run "$k" "$n/run_eq" 1)
+! has "$o" "is available" && [ ! -s "$k/a-skill/update-available" ] && has "$(f22log "$k")" "|ok|git|" && ok "F22 (a): a folder install equal to origin shows nothing, whatever the record says, and logs ok" || bad "F22 (a)" "$(cut1 "$o") | $(f22log "$k")"
+# (b1) running behind origin and origin's commit is in the clone: names both versions, the running one from the running folder
+k="$n/cb"; f22cfg "$k"; o=$(f22run "$k" "$n/run_behind" 1)
+has "$o" "version 0.2.0 (you have 0.1.0) is available" && ! has "$o" "0.0.1" && ok "F22 (b1): behind origin: the notice names 0.2.0 and the running 0.1.0, not the record's 0.0.1" || bad "F22 (b1)" "$(cut1 "$o")"
+# (b2) = (j) the commit is not in the clone at all: still newer, named without a version
+k="$n/cj"; f22cfg "$k"; o=$(f22run "$k" "$n/run_absent" 1)
+has "$o" "a new version is available" && ok "F22 (b2/j): a clone that never fetched origin's commit is behind, and the notice says a new version" || bad "F22 (b2/j)" "$(cut1 "$o")"
+# (c) running ahead of origin (an unpushed commit): no notice
+k="$n/cc"; f22cfg "$k"; o=$(f22run "$k" "$n/run_ahead" 1)
+! has "$o" "is available" && ok "F22 (c): a folder ahead of origin shows nothing" || bad "F22 (c)" "$(cut1 "$o")"
+# (d) a copy with no .git decides by the record: equal to origin shows nothing, older shows the notice (the cases above cover older)
+k="$n/cd"; f22cfg "$k"; sed "s/$frozen/$c2/" "$k/plugins/installed_plugins.json" > "$k/x" && mv "$k/x" "$k/plugins/installed_plugins.json"
+o=$(f22run "$k" "$uroot" 1)
+! has "$o" "is available" && ok "F22 (d): a copy with no .git and a record equal to origin shows nothing" || bad "F22 (d)" "$(cut1 "$o")"
+# (e) a lookup that fails: nothing on screen, a log line with the reason class, no day marker, and the next start tries again
+k="$n/ce"; f22cfg "$k"; git clone "$nrem" "$n/run_broken" >/dev/null 2>&1; git -C "$n/run_broken" remote set-url origin "$n/does-not-exist.git"
+o=$(f22run "$k" "$n/run_broken" 1); o2=$(f22run "$k" "$n/run_broken" 1)
+l=$(f22log "$k"); [ "$(printf '%s\n' "$l" | grep -c '|error')" -eq 2 ] && [ ! -f "$k/a-skill/update-check-ok" ] && ! has "$o$o2" "is available" && ! has "$l" "does-not-exist" && ok "F22 (e): a failed lookup shows nothing, logs the reason class only (twice: it was tried again), no day marker" || bad "F22 (e)" "$l"
+k="$n/ce2"; f22cfg "$k"; mkdir -p "$n/slowbin"; realgit=$(command -v git); printf '#!/bin/bash\ncase "$*" in *ls-remote*) exec sleep 30;; esac\nexec "%s" "$@"\n' "$realgit" > "$n/slowbin/git"; chmod +x "$n/slowbin/git"
+o=$(PATH="$n/slowbin:$PATH" f22run "$k" "$n/run_behind" 1); l=$(f22log "$k")
+! has "$o" "is available" && has "$l" "|timeout" && ok "F22 (e): a lookup that hangs is cut off, shows nothing and logs timeout" || bad "F22 (e) timeout" "$l"
+# (e) the reason classes offline and no-access, told from git's English text (a fake git whose ls-remote fails with that text)
+for rc in "offline|fatal: unable to access 'https://x/': Could not resolve host: x" "no-access|fatal: could not read Username for 'https://x': terminal prompts disabled"; do
+  cls=${rc%%|*}; txt=${rc#*|}; mkdir -p "$n/failbin-$cls"
+  printf '#!/bin/bash\ncase "$*" in *ls-remote*) echo "%s" >&2; exit 128;; esac\nexec "%s" "$@"\n' "$txt" "$realgit" > "$n/failbin-$cls/git"; chmod +x "$n/failbin-$cls/git"
+  k="$n/ce-$cls"; f22cfg "$k"; o=$(PATH="$n/failbin-$cls:$PATH" f22run "$k" "$n/run_behind" 1); l=$(f22log "$k")
+  ! has "$o" "is available" && has "$l" "|$cls" && ! has "$l" "https://x" && ok "F22 (e): git's text for $cls is told apart, nothing shown, no address in the log" || bad "F22 (e) $cls" "$l"
+done
+k="$n/ce3"; f22cfg "$k"; o=$(env PATH=/nonexistent-bin "$BASH" "$n/run_eq/hooks/update-check.sh" "$k" "$k/a-skill" 2>&1); l=$(f22log "$k")
+[ -z "$o" ] && has "$l" "|no-git" && ok "F22 (e): git missing from the PATH: nothing printed, logs no-git" || bad "F22 (e) no-git" "$o | $l"
+# (f) a notice in the old 5-field format is removed and never shown
+k="$n/cf"; f22cfg "$k"; printf '%s|%s|a-skill|0.0.1|0.2.0\n' "$frozen" "$c2" > "$k/a-skill/update-available"
+o=$(f22run "$k" "$n/run_eq" skip)
+! has "$o" "is available" && [ ! -f "$k/a-skill/update-available" ] && ok "F22 (f): an old-format notice is removed and not shown" || bad "F22 (f)" "$(cut1 "$o")"
+# (g) a notice whose target the running folder already contains is removed at display, with no network
+k="$n/cg"; f22cfg "$k"; printf '2|%s|%s|a-skill|0.1.0|0.2.0\n' "$c1" "$c2" > "$k/a-skill/update-available"
+o=$(f22run "$k" "$n/run_eq" skip)
+! has "$o" "is available" && [ ! -f "$k/a-skill/update-available" ] && ok "F22 (g): a notice the running folder already contains is removed at display" || bad "F22 (g)" "$(cut1 "$o")"
+k="$n/cg2"; f22cfg "$k"; printf '2|%s|%s|a-skill|0.1.0|0.2.0\n' "$c1" "$c2" > "$k/a-skill/update-available"
+o=$(f22run "$k" "$n/run_behind" skip)
+has "$o" "version 0.2.0 (you have 0.1.0) is available" && ok "F22 (g): the same notice is shown when the running folder is really behind" || bad "F22 (g2)" "$(cut1 "$o")"
+# (h) a checkout that git refuses: no notice and an error line, never the record's answer
+mkdir -p "$n/run_refused"; cp -r "$here/hooks" "$n/run_refused/hooks"; printf 'gitdir: %s/nowhere\n' "$n" > "$n/run_refused/.git"
+k="$n/ch"; f22cfg "$k"; printf '2|%s|%s|a-skill|0.1.0|0.2.0\n' "$frozen" "$c2" > "$k/a-skill/update-available"
+o=$(f22run "$k" "$n/run_refused" skip); k2="$n/ch2"; f22cfg "$k2"; o2=$(f22run "$k2" "$n/run_refused" 1)
+! has "$o" "is available" && ! has "$o2" "is available" && has "$(f22log "$k2")" "|error" && ok "F22 (h): a checkout git refuses gives no notice and logs error, it never falls back to the record" || bad "F22 (h)" "$(cut1 "$o$o2") | $(f22log "$k2")"
+# (i) a git that hangs on the local folder: the start returns inside the limit and shows nothing
+mkdir -p "$n/hangbin"; printf '#!/bin/bash\nexec sleep 30\n' > "$n/hangbin/git"; chmod +x "$n/hangbin/git"
+k="$n/ci"; f22cfg "$k"; printf '2|%s|%s|a-skill|0.1.0|0.2.0\n' "$c1" "$c2" > "$k/a-skill/update-available"
+t0=$(date +%s); o=$(PATH="$n/hangbin:$PATH" f22run "$k" "$n/run_behind" skip); t1=$(date +%s)
+! has "$o" "is available" && [ $((t1-t0)) -lt 12 ] && ok "F22 (i): a git that hangs is cut off (the start took $((t1-t0)) s) and nothing is shown" || bad "F22 (i)" "$((t1-t0)) s $(cut1 "$o")"
+# (k) a git folder with no origin address: not checked, logged as skipped
+git clone "$nrem" "$n/run_noorigin" >/dev/null 2>&1; git -C "$n/run_noorigin" remote remove origin
+k="$n/ck"; f22cfg "$k"; o=$(f22run "$k" "$n/run_noorigin" 1)
+! has "$o" "is available" && has "$(f22log "$k")" "|skipped" && ok "F22 (k): a git folder with no origin shows nothing and logs skipped" || bad "F22 (k)" "$(cut1 "$o") | $(f22log "$k")"
+# (l) the log keeps the last 50 lines
+k="$n/cl"; f22cfg "$k"; i=0; while [ "$i" -lt 60 ]; do printf '2026-01-01 00:00|error\n'; i=$((i+1)); done > "$k/a-skill/update-check.log"
+f22run "$k" "$n/run_eq" 1 >/dev/null; [ "$(f22log "$k" | wc -l)" -le 50 ] && has "$(f22log "$k")" "|ok|git|" && ok "F22 (l): the log is cut to its last 50 lines" || bad "F22 (l)" "$(f22log "$k" | wc -l) lines"
+# (m) no day limit: every start asks again, even right after a check that succeeded; the markers of the earlier designs are removed
+k="$n/cm"; f22cfg "$k"; printf 20261217 > "$k/a-skill/last-update-check"; printf 20261217 > "$k/a-skill/update-check-ok"; f22run "$k" "$n/run_eq" 1 >/dev/null; f22run "$k" "$n/run_eq" 1 >/dev/null; f22run "$k" "$n/run_eq" 1 >/dev/null
+[ "$(f22log "$k" | grep -c '|ok|git|')" -eq 3 ] && [ ! -e "$k/a-skill/last-update-check" ] && [ ! -e "$k/a-skill/update-check-ok" ] && ok "F22 (m): three starts in a row run three checks (no day limit), and the old day markers are gone" || bad "F22 (m)" "$(f22log "$k")"
+# (n) the check never holds the start up: with a lookup that hangs, the start returns at once and the background job ends alone with timeout
+k="$n/cn"; f22cfg "$k"; t0=$(date +%s)
+o=$(printf '{}' | PATH="$n/slowbin:$PATH" CLAUDE_PROJECT_DIR="$nproj" CLAUDE_CONFIG_DIR="$k" CLAUDE_PLUGIN_ROOT="$n/run_behind" bash "$n/run_behind/hooks/start.sh"); t1=$(date +%s)
+w=0; while [ "$w" -lt 12 ] && ! has "$(f22log "$k")" "|timeout"; do sleep 1; w=$((w+1)); done
+[ $((t1-t0)) -lt 5 ] && has "$(f22log "$k")" "|timeout" && ok "F22 (n): the start took $((t1-t0)) s while the lookup hung; the background job logged timeout by itself" || bad "F22 (n)" "$((t1-t0)) s $(f22log "$k")"
 echo "$pass passed, $fail failed"; [ "$fail" -eq 0 ]

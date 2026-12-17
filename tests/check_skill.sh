@@ -441,3 +441,16 @@ else bad "hooks/hooks.json is missing"; fi
 
 [ "$fail" -eq 0 ] && echo "PASS" || echo "FAILED"
 exit "$fail"
+# ---- 4b. one reader of the install record (feature 22): only hooks/update-lib.sh reads installed_plugins.json or gitCommitSha,
+# so "what is installed" is worked out in one place. Comment lines are ignored. Allowed besides the lib: the existence test
+# that gates the update block in hooks/start.sh (it reads nothing) and the skill-update text (read by a person).
+r6=""
+while IFS= read -r hit; do
+  f=${hit%%:*}; rest=${hit#*:}; rest=${rest#*:}
+  case "$f" in */hooks/update-lib.sh|*/skills/skill-update/SKILL.md) continue;; esac
+  t=${rest#"${rest%%[![:space:]]*}"}
+  case "$t" in '#'*) continue;; esac
+  case "$f" in */hooks/start.sh) case "$t" in 'if [ -f "$cfg/plugins/installed_plugins.json" ] && [ -f "$here/update-check.sh" ] && [ -f "$here/update-lib.sh" ]; then') continue;; esac;; esac
+  r6="$r6 ${f#$root/}"
+done < <(grep -rIn -e installed_plugins -e gitCommitSha "$root/hooks" "$root/skills" 2>/dev/null)
+[ -z "$r6" ] || bad "feature 22: these files read the install record, only hooks/update-lib.sh may:$r6"
