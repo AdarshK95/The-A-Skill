@@ -277,7 +277,7 @@ Look for:
 - a script run from another folder that cannot import its modules, or a documented command that does not work
 - output not flushed before the script exits
 Do instead: stop at the first failure with a non-zero exit; track the process ids you start; resolve paths from the script's own folder.
-Count: 33 · Last seen: 2026-12-10
+Count: 34 · Last seen: 2026-12-17
 
 ### D4 · Generated, local or production files are committed
 Applies to: any file added to the repository (test results, local settings, migration state, data dumps) and similar

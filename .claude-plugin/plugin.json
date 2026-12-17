@@ -1,7 +1,7 @@
 {
   "name": "a",
   "description": "The A Skill: plan before you build, prove it is done, say what was not checked. A small always-on rule set and 19 commands.",
-  "version": "0.3.11",
+  "version": "0.3.12",
   "author": {
     "name": "AdarshK95"
   }
