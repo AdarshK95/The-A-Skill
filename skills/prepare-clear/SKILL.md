@@ -18,15 +18,16 @@ The work file is the only record that carries the work across /clear. Do not wri
    - Header: Phase, Pointer, Last done, Next, Updated.
    - Event log and Changes: every change made in this chat, with the check that ran and its result, and every dead end with why it was ruled out. Never invent a result.
    - Instructions and Clarifications: every instruction, answer and approved decision from this chat in the user's words, and every question still open.
+   - Tasks: every ask from this chat has its row, with its State as it is now.
    - Decisions and Build findings: what this chat decided or found. Verification: results, and what you could not run under Owner checks.
    - User summary: its trails (what happened, what went wrong, decided without you, changes of direction, what can be checked now).
    - The board block and the ledger row show the same Phase as the header.
 4. **Current state, rewritten in place.** Only what fits no other section; never repeat the header or the User summary:
-   - Read to continue: the exact headings beyond the header, Plan head and User summary top that the next session must read, and how to prove the whole work end to end (or where that check is written).
+   - Read to continue: the exact headings beyond the header, Plan head, User summary top and Tasks that the next session must read, and how to prove the whole work end to end (or where that check is written).
    - Working tree: clean, or the exact files still modified or untracked.
    - Context not recorded elsewhere, or "none".
    - No live value in Current state or anywhere else: write the command that reads a fact about a running system (a process, port, lock, version, service state), never its value.
-5. **Check it cold.** As if you had no memory of this chat, read only the header, Contents, Plan head, the User summary's top lines and Current state, and confirm every heading named in Read to continue exists. Then confirm:
+5. **Check it cold.** As if you had no memory of this chat, read only the header, Contents, Plan head, the User summary's top lines, Tasks and Current state, and confirm every heading named in Read to continue exists. Then confirm:
    - each Current state line appears once (replaced, not added again);
    - the header, the board, the ledger and git status agree;
    - every step the Pointer counts as done has its proof in the Event log or Verification and will not be redone;

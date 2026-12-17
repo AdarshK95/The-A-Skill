@@ -24,7 +24,7 @@ Waiting for next session: no
 ---
 
 Contents: <sections in this file>
-To continue this work, read the header, the Plan head, the top of the User summary and Current state at the end. Read the sections between only when the next step needs them.
+To continue this work, read the header, the Plan head, the top of the User summary, Tasks and Current state at the end. Read the sections between only when the next step needs them.
 
 ## Plan head
 - Goal: <goal>
@@ -81,6 +81,12 @@ To continue this work, read the header, the Plan head, the top of the User summa
 **Decided:** <choice> — <reason>
 **What it changes for you:** <effect>
 **To change it later:** <small | significant> — <what undoing involves>
+
+## Tasks
+
+| T | Ask | Kind | Parent | From | Owner | State | Result or where |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| T1 | <short label> | main | — | I1 | this chat | running | Pointer, Items |
 
 ## Context
 

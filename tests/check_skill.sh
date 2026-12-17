@@ -267,6 +267,68 @@ while IFS='|' read -r file text; do
   [ -n "$file" ] || continue
   grep -qF -- "$text" "$root/$file" 2>/dev/null || bad "feature 10 sentence missing from $file: $text"
 done <<< "$pins10b"
+# feature 23: one Tasks record per feature file, read on every continue; turn.md writes each ask there and never drops open work.
+pins23=$(cat <<'PINS'
+templates/work.md|## Tasks
+templates/work.md|| T | Ask | Kind | Parent | From | Owner | State | Result or where |
+templates/work.md|the top of the User summary, Tasks and Current state
+skills/docs/SKILL.md|State: new (not yet acted on), running, waiting for you, queued, result not shown (finished, not yet reported), done (finished and reported), dropped by you
+skills/docs/SKILL.md|the User summary's top lines, Tasks and Current state
+skills/docs/SKILL.md|Nothing about an ask is kept only in memory
+skills/docs/SKILL.md|Instructions, Clarifications, Tasks, Context
+skills/status/SKILL.md|the User summary's top lines, Tasks and Current state
+skills/prepare-clear/SKILL.md|- Tasks: every ask from this chat has its row
+skills/prepare-clear/SKILL.md|the User summary's top lines, Tasks and Current state
+hooks/turn.md|as a row in the Tasks section of the feature file in use, never only in memory
+hooks/turn.md|never stop, pause or drop open work for a new request without the user's word
+hooks/turn.md|ask whether to stop the current task or pin it
+hooks/turn.md|"Not done" names the open Tasks rows
+skills/breakdown/SKILL.md|or a message arrives while work is running or still open
+skills/breakdown/SKILL.md|never as leave to drop that work
+skills/breakdown/SKILL.md|goes to inflight.md in this folder: follow it instead of steps 1 to 8
+skills/breakdown/SKILL.md|Nothing is written to the records yet but the Tasks rows
+skills/breakdown/SKILL.md|With this chat's work still open, do not start G1 at once
+skills/breakdown/SKILL.md|the one exception: a separate goal the user chose to queue in this feature
+skills/breakdown/inflight.md|Finish what you started, prove it and hand it over
+skills/breakdown/inflight.md|A slash command sent mid-run is a message like any other
+skills/breakdown/inflight.md|An answer first.
+skills/breakdown/inflight.md|never mixed into the reply text, like the Breakdown block
+skills/breakdown/inflight.md|Mid-run message
+skills/breakdown/inflight.md|Ask once, when the second ask arrives (not on every message)
+skills/breakdown/inflight.md|no fixed number
+skills/breakdown/inflight.md|Use an agent type without file-writing tools
+skills/breakdown/inflight.md|This seems to be a different task than the one I'm doing
+skills/breakdown/inflight.md|skips the board and ledger writes, the review and the questions
+skills/breakdown/inflight.md|Queue it in this feature
+skills/breakdown/inflight.md|When you cannot tell the app, ask once
+skills/docs/SKILL.md|is a later Item here, breakdown/inflight.md step 7 b
+skills/plan/SKILL.md|is planned as a later Item of it
+skills/context/SKILL.md|a quick question sent while you work is answered in one line
+skills/context/SKILL.md|goes to a subagent, so the user does not wait for the main work
+skills/breakdown/inflight.md|| Redirect |
+skills/breakdown/inflight.md|| Add to current | same deliverable
+skills/breakdown/inflight.md|| Quick question | answered in seconds
+skills/breakdown/inflight.md|| Separate task, S |
+skills/breakdown/inflight.md|| Next goal, S |
+skills/breakdown/inflight.md|| Next goal or Separate task, M or L |
+skills/breakdown/inflight.md|| Unclear |
+skills/breakdown/inflight.md|4. **No feature file yet.**
+skills/breakdown/SKILL.md|A message sent while you work goes to inflight.md
+skills/breakdown/SKILL.md|A fresh message while this chat's work is still open runs steps 1 to 7 as usual
+hooks/turn.md|ask once, when a second ask arrives,
+hooks/session.md|unless a question blocks it or this chat's work is still open
+hooks/breakdown.sh|never stop, pause or drop the running work for it without the user's word
+hooks/breakdown.sh|never as leave to drop that work
+skills/breakdown/SKILL.md|a small next goal sent while work runs is a queued Tasks row here
+skills/docs/SKILL.md|a small next goal sent while work runs is a queued Tasks row here
+skills/plan/SKILL.md|a small next goal sent while work runs is a queued Tasks row here
+hooks/session.md|A message sent while you work goes through breakdown's inflight.md
+PINS
+)
+while IFS='|' read -r file text; do
+  [ -n "$file" ] || continue
+  grep -qF -- "$text" "$root/$file" 2>/dev/null || bad "feature 23 sentence missing from $file: $text"
+done <<< "$pins23"
 # feature 11: /a:commit-live-test, typed after the merge: read-only, never waits, never production, triaged findings.
 pins11=$(cat <<'PINS'
 skills/commit-live-test/SKILL.md|never wait

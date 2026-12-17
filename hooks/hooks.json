@@ -112,6 +112,15 @@
             "shell": "bash"
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/tasks-stop.sh\"",
+            "shell": "bash"
+          }
+        ]
       }
     ],
     "PostToolUse": [

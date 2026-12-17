@@ -14,7 +14,7 @@ WORKFLOW
 ▸ /a:build-review ---- check the build meets the plan (/a:build runs it; you can too)
 ▸ /a:verify ---------- optional: check the finished build against your intent
 ▸ /a:close ---------- close the work: say "close", "verified" or "skip verification and close"
-▸ /a:breakdown ------ split a big or messy request into ordered goals
+▸ /a:breakdown ------ split a big or messy request into ordered goals; sorts messages sent while work runs
 
 ── WHERE THINGS STAND ━━━━━━━━━━━━━━━━━━━
 ▸ /a:status [n] ------------------------ the board, or one work (no model call)

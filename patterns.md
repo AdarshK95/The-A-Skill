@@ -42,7 +42,7 @@ Look for:
 - a loading, failed or partial result treated as ready; a busy flag never reset after an error
 - a fallback value that hides that the real value is missing
 Do instead: tell "missing" apart from "failed"; show the failure; never run a write on a read that failed.
-Count: 120 · Last seen: 2026-12-12
+Count: 121 · Last seen: 2026-12-17
 
 ### A2 · ★ A save can run twice, or an older response overwrites a newer one
 Applies to: any action or request that changes or loads state (save, submit, toggle, refresh, background job) and similar
@@ -53,7 +53,7 @@ Look for:
 - two server instances or a retry run the same job or migration twice
 - a result applied after the user moved to another item, chat or page
 Do instead: disable while pending; tag each request and apply only the latest; the server refuses a stale version; make jobs safe to run twice.
-Count: 75 · Last seen: 2026-12-10
+Count: 76 · Last seen: 2026-12-17
 
 ### A3 · ★ The front end and back end disagree after one side changed
 Applies to: any call across a boundary (front end to API, service to service, tool call, stored data read by new code) and similar
@@ -62,7 +62,7 @@ Look for:
 - the client recomputes a status the server already decided
 - stored data or saved settings in the old shape read by the new code without a migration
 Do instead: search every caller when a contract changes; the client shows the server's decision; migrate or accept the old shape.
-Count: 32 · Last seen: 2026-12-10
+Count: 33 · Last seen: 2026-12-17
 
 ### A4 · A value that changes per environment is written into the code
 Applies to: any URL, host, port, path, key, date, limit or label in code or config (base URL, tenant id, drive path, today's date) and similar
@@ -227,7 +227,7 @@ Look for:
 - an ambiguous match (prefix, case, display name) taken as unique
 - a default chosen silently when nothing matches
 Do instead: resolve through one shared function; fail when the match is not unique.
-Count: 54 · Last seen: 2026-12-14
+Count: 55 · Last seen: 2026-12-17
 
 ### C7 · A slow call blocks the server, or work repeats without need
 Applies to: any network, database, directory or disk call on a request path or event loop and similar
@@ -237,7 +237,7 @@ Look for:
 - one call per item where one batch call would do; everything loaded eagerly
 - work not cancelled when the user leaves
 Do instead: run it off the loop with a timeout; remember a failure for the request; batch; cancel on leave.
-Count: 43 · Last seen: 2026-12-10
+Count: 44 · Last seen: 2026-12-17
 
 ### C8 · A secret or internal detail is logged, returned or committed
 Applies to: any log line, error message, response body or diagnostic output and similar
@@ -296,7 +296,7 @@ Look for:
 - a test placed or named so the default test command never runs it
 - a test that needs a live service or changes global state for other tests
 Do instead: write the test first and see it fail; run it with the project's own test command; isolate it.
-Count: 22 · Last seen: 2026-12-15
+Count: 23 · Last seen: 2026-12-17
 
 ### E2 · A doc, comment or message says something the code does not do
 Applies to: any README, docstring, code comment, UI text or PR description and similar

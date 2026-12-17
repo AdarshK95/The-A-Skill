@@ -76,5 +76,67 @@ grep -qi 'zebraquartz\|rename' "$tmp/log" && bad "the log holds prompt text" || 
 long=$(printf 'word %.0s' $(seq 1 20000)); s=$(date +%s%N); out=$(fire b1 "$long"); e=$(date +%s%N); ms=$(( (e-s)/1000000 ))
 [ -n "$out" ] && [ "$ms" -lt 3000 ] && ok "20,000-word paste fires in ${ms} ms (limit 3000)" || bad "20,000-word paste: ${ms} ms or did not fire"
 
+# feature 23: a message sent while the agent works. Transcript shapes copied from a real chat (E11 of feature 23):
+# the mid-run message is a queued_command attachment with origin human, written before the hook runs; a fresh one is a user entry.
+firet() { BD_STATE_DIR="$tmp/state" BD_LOG="$tmp/log" CLAUDE_PROJECT_DIR="$tmp/none" bash "$hook" <<< "{\"session_id\":\"$1\",\"transcript_path\":\"$2\",\"cwd\":\"x\",\"prompt\":\"$(esc "$3")\"}"; }
+tr_tool='{"parentUuid":"a","type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","name":"Bash"}],"stop_reason":"tool_use"}}
+{"parentUuid":"b","type":"user","message":{"role":"user","content":[{"type":"tool_result","content":"Command was moved to the background"}]}}'
+tr_q='{"parentUuid":"c","isSidechain":false,"attachment":{"type":"queued_command","prompt":[{"type":"text","text":"which python?"}],"commandMode":"prompt","origin":{"kind":"human"}},"type":"attachment"}'
+tr_noise='{"type":"queue-operation","operation":"dequeue"}
+{"parentUuid":"d","attachment":{"type":"hook_success","hookEvent":"UserPromptSubmit"},"type":"attachment"}
+{"type":"file-history-snapshot"}'
+tr_notice='{"parentUuid":"e","attachment":{"type":"queued_command","prompt":"<task-notification>done</task-notification>","commandMode":"task-notification"},"type":"attachment"}'
+tr_fresh='{"parentUuid":"f","type":"user","message":{"role":"user","content":"which python?"}}'
+tr_int='{"parentUuid":"g","type":"user","message":{"role":"user","content":[{"type":"text","text":"[Request interrupted by user]"}]}}'
+mk() { printf '%s\n' "$@" > "$tmp/tr.jsonl"; }
+rm -rf "$tmp/state"; mkdir -p "$tmp/state"
+mk "$tr_tool" "$tr_q" "$tr_noise"; out=$(firet m1 "$tmp/tr.jsonl" "which python?")
+[[ $out == *"inflight.md"* ]] && ok "a short message sent mid-run fires and points to inflight.md" || bad "a mid-run message was not sorted"
+sm=${out#*\"systemMessage\":\"}; sm=${sm%%\"*}
+[[ $sm == "The A Skill: sorting your message against the running work." ]] && ok "the mid-run line you see says it is sorting" || bad "mid-run line you see" "$sm"
+node -e 'JSON.parse(process.argv[1])' "$out" 2>/dev/null && ok "the mid-run output is valid JSON" || bad "the mid-run output is not valid JSON"
+mk "$tr_tool" "${tr_q//which python?//a:plan build x}"; out=$(firet m2 "$tmp/tr.jsonl" "/a:plan build x")
+[[ $out == *"inflight.md"* ]] && ok "a slash command sent mid-run is sorted too" || bad "a mid-run slash command was let through"
+mk "$tr_tool" "$tr_int" "$tr_fresh" "$tr_noise"; out=$(firet m3 "$tmp/tr.jsonl" "which python?")
+[ -z "$out" ] && ok "a short fresh message after an interrupt stays quiet (not mid-run)" || bad "a message after an interrupt was taken as mid-run"
+mk "$tr_tool" "$tr_notice" "$tr_fresh" "$tr_noise"; out=$(firet m4 "$tmp/tr.jsonl" "which python?")
+[ -z "$out" ] && ok "a fresh message after a task notice stays quiet" || bad "a fresh message after a task notice was taken as mid-run"
+mk "$tr_tool" "$tr_q" "$tr_noise"; out=$(BD_STATE_DIR="$tmp/state" BD_LOG="$tmp/log" CLAUDE_PROJECT_DIR="$tmp/none" bash "$hook" <<< '{"session_id":"m5","cwd":"x","prompt":"which python?"}')
+[ -z "$out" ] && ok "no transcript_path: a short message stays quiet, as before" || bad "no transcript_path changed the old behaviour"
+out=$(firet m6 "$tmp/missing.jsonl" "which python?"); [[ $out == *"systemMessage"* && $out == *"transcript"* && $out != *"inflight.md"* ]] && ok "an unreadable transcript: treated as new, with a notice" || bad "an unreadable transcript was silent or sorted" "$out"
+out=$(firet m6 "$tmp/missing.jsonl" "which python?"); [ -z "$out" ] && ok "the unreadable-transcript notice comes once per session" || bad "the notice repeated"
+mk "$tr_tool" "$tr_q" "$tr_noise"; firet m7 "$tmp/tr.jsonl" "which python?" >/dev/null
+mk "$tr_fresh"; [ -n "$(firet m7 "$tmp/tr.jsonl" "$answer")" ] && ok "a short list after a mid-run fire is not taken as an answer" || bad "a mid-run fire opened the answer window"
+# the human-origin check can fail: a task notice as the newest entry is not a message from the user
+mk "$tr_tool" "$tr_notice" "$tr_noise"; out=$(firet m8 "$tmp/tr.jsonl" "which python?")
+[ -z "$out" ] && ok "a task notice as the newest entry is not mid-run" || bad "a task notice was taken as the user's mid-run message"
+# a long transcript costs little: real lines reach 600 KB; the read is bounded in bytes, not lines
+big=$(printf 'x%.0s' $(seq 1 600000)); bl="{\"type\":\"api-request-blob\",\"body\":\"$big\"}"
+{ for k in 1 2 3 4 5 6; do printf '%s\n' "$bl"; done; printf '%s\n' "$tr_tool" "$tr_q" "$tr_noise"; } > "$tmp/big.jsonl"
+s0=$(date +%s%N); firet m9b "$tmp/none.jsonl" "which python?" >/dev/null; e0=$(date +%s%N); base=$(( (e0-s0)/1000000 ))
+s0=$(date +%s%N); out=$(firet m9 "$tmp/big.jsonl" "which python?"); e0=$(date +%s%N); ms=$(( (e0-s0)/1000000 ))
+[[ $out == *"inflight.md"* ]] && [ "$ms" -lt $((base + 700)) ] && ok "a 3.6 MB transcript: mid-run found in ${ms} ms (no transcript: ${base} ms; limit +700)" || bad "big transcript: ${ms} ms (no transcript: ${base} ms) or not found"
+mid=$(printf 'y%.0s' $(seq 1 100000)); ml="{\"type\":\"queue-operation\",\"body\":\"$mid\"}"
+{ for k in 1 2 3 4 5 6; do printf '%s\n' "$bl"; done; printf '%s\n' "$tr_q" "$ml"; } > "$tmp/big2.jsonl"
+out=$(firet m10 "$tmp/big2.jsonl" "which python?"); [[ $out == *"inflight.md"* ]] && ok "a mid-run message behind a 100 KB line is still found (the wider scan)" || bad "the wider scan missed a mid-run message"
+# R7: a few typed words plus a marked paste is sized by the typed words; a paste alone is sized whole
+pst=$(printf 'line of pasted log text number %s\n' $(seq 1 40))
+mk "$tr_fresh"; out=$(firet p1 "$tmp/tr.jsonl" "continue
+<pasted_content id=\"ab12\">
+$pst
+</pasted_content id=\"ab12\">")
+[ -z "$out" ] && ok "\"continue\" plus a 40-line paste stays quiet (sized by the typed word)" || bad "a typed word plus a paste fired on the paste"
+out=$(firet p2 "$tmp/tr.jsonl" "<pasted_content id=\"cd34\">
+$pst
+</pasted_content id=\"cd34\">")
+[ -n "$out" ] && ok "a message that is only a paste is sized whole" || bad "a paste-only message stayed quiet"
+out=$(firet p3 "$tmp/tr.jsonl" "I want you to fix the hook and also the skill and also the readme etcetera maybe
+<pasted_content id=\"ef56\">
+short
+</pasted_content id=\"ef56\">")
+[ -n "$out" ] && ok "a big typed message with a small paste still fires" || bad "a big typed message with a paste was quiet"
+# a readable transcript with no deciding line (format drift, or only bookkeeping lines) is said, never silently fresh
+mk "$tr_noise"; out=$(firet m11 "$tmp/tr.jsonl" "which python?")
+[[ $out == *systemMessage* && $out == *"could not tell"* && $out != *inflight.md* ]] && ok "a transcript with no deciding line: treated as new, with a notice" || bad "an undecided transcript was silent" "$out"
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]
