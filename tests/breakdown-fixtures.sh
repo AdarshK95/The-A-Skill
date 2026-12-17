@@ -103,8 +103,8 @@ mk "$tr_tool" "$tr_notice" "$tr_fresh" "$tr_noise"; out=$(firet m4 "$tmp/tr.json
 [ -z "$out" ] && ok "a fresh message after a task notice stays quiet" || bad "a fresh message after a task notice was taken as mid-run"
 mk "$tr_tool" "$tr_q" "$tr_noise"; out=$(BD_STATE_DIR="$tmp/state" BD_LOG="$tmp/log" CLAUDE_PROJECT_DIR="$tmp/none" bash "$hook" <<< '{"session_id":"m5","cwd":"x","prompt":"which python?"}')
 [ -z "$out" ] && ok "no transcript_path: a short message stays quiet, as before" || bad "no transcript_path changed the old behaviour"
-out=$(firet m6 "$tmp/missing.jsonl" "which python?"); [[ $out == *"systemMessage"* && $out == *"transcript"* && $out != *"inflight.md"* ]] && ok "an unreadable transcript: treated as new, with a notice" || bad "an unreadable transcript was silent or sorted" "$out"
-out=$(firet m6 "$tmp/missing.jsonl" "which python?"); [ -z "$out" ] && ok "the unreadable-transcript notice comes once per session" || bad "the notice repeated"
+out=$(firet m6 "$tmp/missing.jsonl" "which python?"); [ -z "$out" ] && ok "a missing transcript (first message of a chat): silent, treated as new" || bad "a missing transcript was not silent or was sorted" "$out"
+out=$(firet m6 "$tmp/missing.jsonl" "which python?"); [ -z "$out" ] && ok "a missing transcript stays silent on a repeat" || bad "a missing transcript repeated a notice" "$out"
 mk "$tr_tool" "$tr_q" "$tr_noise"; firet m7 "$tmp/tr.jsonl" "which python?" >/dev/null
 mk "$tr_fresh"; [ -n "$(firet m7 "$tmp/tr.jsonl" "$answer")" ] && ok "a short list after a mid-run fire is not taken as an answer" || bad "a mid-run fire opened the answer window"
 # the human-origin check can fail: a task notice as the newest entry is not a message from the user
@@ -137,6 +137,6 @@ short
 [ -n "$out" ] && ok "a big typed message with a small paste still fires" || bad "a big typed message with a paste was quiet"
 # a readable transcript with no deciding line (format drift, or only bookkeeping lines) is said, never silently fresh
 mk "$tr_noise"; out=$(firet m11 "$tmp/tr.jsonl" "which python?")
-[[ $out == *systemMessage* && $out == *"could not tell"* && $out != *inflight.md* ]] && ok "a transcript with no deciding line: treated as new, with a notice" || bad "an undecided transcript was silent" "$out"
+[[ -z $out ]] && ok "a transcript with no deciding line: treated as new, logged, nothing shown" || bad "an undecided transcript showed something" "$out"
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

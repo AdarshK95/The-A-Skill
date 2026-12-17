@@ -13,9 +13,10 @@ root="${CLAUDE_PLUGIN_ROOT:-${0%/*}/..}"; root=${root//\\//}
 here="$root/hooks"
 [ -f "$here/portable.sh" ] && [ -f "$here/update-lib.sh" ] || exit 0
 . "$here/portable.sh"; . "$here/update-lib.sh"
+if [ -f "$here/timing-lib.sh" ]; then . "$here/timing-lib.sh"; tm_start "$st"; tm_mark "1d background update check started"; fi
 
 avail="$st/update-available"
-fin() { up_log "$st" "$@"; exit 0; }
+fin() { up_log "$st" "$@"; type tm_mark >/dev/null 2>&1 && tm_mark "1d background update check finished" "result=$1"; exit 0; }
 # classify <exit code> <stderr file>: REPLY = timeout, no-access, offline or error (best effort from the exit code and git's English text)
 classify() {
   local e=""

@@ -135,7 +135,7 @@ $json = $settings | ConvertTo-Json -Depth 100
 [System.IO.File]::WriteAllText($SettingsPath, $json + "`n", (New-Object System.Text.UTF8Encoding $false))
 
 if ($action -eq 'removed' -or $action -eq 'restored') {
-    foreach ($f in 'statusline.sh', 'plugin-root', 'statusline-chain', 'statusline-chain.json', 'statusline-chain-seen') { $p = Join-Path $stableDir $f; if (Test-Path $p) { Remove-Item -LiteralPath $p -Force } }
+    foreach ($f in 'statusline.sh', 'statusline-render.sh', 'portable.sh', 'plugin-root', 'statusline-chain', 'statusline-chain.json', 'statusline-chain-seen') { $p = Join-Path $stableDir $f; if (Test-Path $p) { Remove-Item -LiteralPath $p -Force } }
     if ((Test-Path $stableDir) -and -not (Get-ChildItem -LiteralPath $stableDir)) { Remove-Item -LiteralPath $stableDir -Force }
 }
 else {

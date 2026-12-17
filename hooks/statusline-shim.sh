@@ -1,22 +1,26 @@
 #!/bin/bash
 # The stable entry for the status line. settings.json points here, and this file never moves.
-# It finds the current plugin folder from a pointer that start.sh refreshes at every session start,
-# so a plugin update (which moves the plugin folder) needs no one to touch settings.json.
-# start.sh copies this file to <claude config folder>/a-skill/statusline.sh.
+# start.sh copies this file to <claude config folder>/a-skill/statusline.sh, and beside it the renderer (statusline-render.sh,
+# a copy of hooks/statusline.sh) and portable.sh. The status line runs from those copies, so a plugin update (which moves the
+# plugin folder) changes nothing here: start.sh refreshes the copies at every session start. Before the first start, the plugin
+# folder named in plugin-root is the fallback.
 # Another plugin's status line can be shown under ours: install-statusline.ps1 -Chain saves its command in
 # <claude config folder>/a-skill/statusline-chain. Ours is printed first and is never changed by it; the other one
 # runs afterwards, cut off after $limit seconds, and this script always ends with exit 0.
 limit=2
-r=""
 cfg="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/a-skill"
-p="$cfg/plugin-root"
-[ -f "$p" ] && read -r r < "$p"
-a_loaded=0; [ -f "$r/hooks/portable.sh" ] && { . "$r/hooks/portable.sh"; a_loaded=1; }   # a_timeout for the chained status line (a Mac has no timeout)
-IFS= read -r -d '' raw   # the status data, read once: ours and the other status line both need it
-if [ -f "$r/hooks/statusline.sh" ]; then
-  . "$r/hooks/statusline.sh" <<< "$raw"
+d=${0%/*}
+if [ -f "$d/statusline-render.sh" ]; then rend="$d/statusline-render.sh"; lib="$d/portable.sh"
 else
-  printf 'A Skill status line: plugin folder not found (start a new session)\n'
+  rend=""; lib=""
+  if [ -f "$cfg/plugin-root" ]; then read -r p < "$cfg/plugin-root"; rend="$p/hooks/statusline.sh"; lib="$p/hooks/portable.sh"; fi
+fi
+a_loaded=0; [ -n "$lib" ] && [ -f "$lib" ] && { . "$lib"; a_loaded=1; }   # a_timeout for the chained status line (a Mac has no timeout)
+IFS= read -r -d '' raw   # the status data, read once: ours and the other status line both need it
+if [ -n "$rend" ] && [ -f "$rend" ]; then
+  . "$rend" <<< "$raw"
+else
+  printf 'A Skill status line: its files are not in place yet (start a new session)\n'
 fi
 ch="$cfg/statusline-chain"
 if [ -f "$ch" ]; then

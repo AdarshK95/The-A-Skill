@@ -171,7 +171,7 @@ if [ "$do_status" = 1 ]; then
       [ -f "$settings" ] && [ ! -w "$settings" ] && chmod u-w "$tmp" 2>/dev/null   # a read-only file stays read-only
       mv -f "$tmp" "$settings" || { rm -f "$tmp"; say "NOT done: could not write $settings"; exit 1; }
       if [ "$action" = removed ]; then
-        for f in statusline.sh plugin-root statusline-chain statusline-chain.json statusline-chain-seen; do rm -f "$stabledir/$f"; done
+        for f in statusline.sh statusline-render.sh portable.sh plugin-root statusline-chain statusline-chain.json statusline-chain-seen; do rm -f "$stabledir/$f"; done
         rmdir "$stabledir" 2>/dev/null
       fi
       say "statusLine $action in $settings (backup: $bak)."

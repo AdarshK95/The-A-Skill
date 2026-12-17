@@ -58,7 +58,8 @@ trap logit EXIT
 # feature 23: a message sent while the agent works. Claude Code writes it to the transcript as a queued_command attachment
 # with origin human before this hook runs; a fresh message is a user entry. Walk back over the last 40 lines (one bounded
 # read), skipping bookkeeping lines: a human queued_command first means mid-run; a user or assistant entry first means fresh.
-# Anything unexpected is fresh (today's behaviour); a transcript named but unreadable is said once per session.
+# Anything unexpected is fresh (today's behaviour); a transcript named but unreadable is logged, never shown.
+# The very first message of a chat has no transcript yet: nothing is read and nothing is said.
 midrun=N note=""
 if [ -n "$trp" ]; then
   if [ -r "$trp" ]; then
@@ -81,19 +82,16 @@ if [ -n "$trp" ]; then
         if (index($0, "\"attachment\":{\"type\":\"queued_command\"")) { if (index($0, "\"origin\":{\"kind\":\"human\"}")) k = "Y"; next }
         if (index($0, "\"type\":\"user\"") || index($0, "\"type\":\"assistant\"")) k = "N" }
         END { print (k == "Y") ? "Y" : (k == "N") ? "N" : "U" }')
-      if [ "$midrun" = U ]; then                             # nothing decided in 256 KB: a format change, say it once
+      if [ "$midrun" = U ]; then                             # nothing decided in 256 KB: a format change, logged only
         midrun=N
-        if [ ! -f "$state/a-skill-bd-tr-$s" ]; then
-          : > "$state/a-skill-bd-tr-$s" 2>/dev/null
-          note="The A Skill: could not tell from this chat's transcript whether this message was sent while I work, so it is treated as new."
-        fi
+        printf '%s format\n' "$s" >> "$state/breakdown-transcript.log" 2>/dev/null
       fi
       [ "$midrun" = Y ] || midrun=N
     fi
-  elif [ ! -f "$state/a-skill-bd-tr-$s" ]; then
-    : > "$state/a-skill-bd-tr-$s" 2>/dev/null
-    note="The A Skill: could not read this chat's transcript, so a message sent while I work is treated as new."
-  fi
+  elif [ -e "$trp" ]; then
+    # a transcript that exists but cannot be opened: logged only, and the message is treated as new (no message to the user)
+    printf '%s unreadable\n' "$s" >> "$state/breakdown-transcript.log" 2>/dev/null
+  fi   # no transcript yet (the first message of a chat): nothing to read, nothing to say
 fi
 quiet() { reason=$1; [ -n "$note" ] && printf '{"systemMessage":"%s"}' "$note"; exit 0; }
 t=${p#"${p%%[![:space:]]*}"}
