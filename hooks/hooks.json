@@ -164,7 +164,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/scope.sh\"",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/aout-write.sh\"",
             "shell": "bash"
           }
         ]

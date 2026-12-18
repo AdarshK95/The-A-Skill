@@ -33,14 +33,13 @@ t=$(input start-general.json); o=$(run aout-start "${t/\"agent_type\":\"general-
 o=$(run aout-handback "$(input handback-file.json)")
 [[ $o == *'"permissionDecision":"allow"'*"correct format"* ]] || fail "a good report was not labelled correct"
 t=$(input handback-file.json); o=$(run aout-handback "${t//report.md/bad.md}")
-[[ $o == *'"permissionDecision":"deny"'*"A-OUT contract:"* ]] || fail "a bad report was not sent back once"
-o=$(run aout-handback "${t//report.md/bad.md}"); [[ $o == *'"permissionDecision":"allow"'*"SCHEMA MISMATCH"* ]] || fail "the second hand-back was not passed on with a mismatch label"
+[[ $o == *'"permissionDecision":"allow"'*"SCHEMA MISMATCH"* && $o != *deny* ]] || fail "a bad report was not passed on with a mismatch label"
 o=$(run aout-handback "$(input handback-direct.json)"); [ -z "$o" ] || fail "a direct answer was touched"
 [ -z "$failed" ] && echo "aout-handback: ok" || { echo "aout-handback: FAILED: $failed"; bad=1; failed=""; }
 
 # aout-stop
 o=$(run aout-stop "$(input stop-plain.json)"); [ -z "$o" ] || fail "a good report was blocked"
-t=$(input stop-plain.json); o=$(run aout-stop "${t//report.md/bad.md}"); [[ $o == *'"decision":"block"'*"A-OUT contract:"* ]] || fail "a bad report was not blocked once"
+t=$(input stop-plain.json); o=$(run aout-stop "${t//report.md/bad.md}"); [[ $o == *systemMessage*warning* && $o != *'"decision":"block"'* ]] || fail "a bad report was not warned about (without a block)"
 o=$(run aout-stop "${t//\"stop_hook_active\":false/\"stop_hook_active\":true}"); [ -z "$o" ] || fail "the second stop was blocked"
 o=$(run aout-stop "$(input stop-handback.json)"); [ -z "$o" ] || fail "a hand-back stop (no message) was touched"
 o=$(run aout-stop "$(input stop-internal.json)"); [ -z "$o" ] || fail "an internal agent was touched"

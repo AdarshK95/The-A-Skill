@@ -43,16 +43,14 @@ has "handback: a good report is allowed" "$o" '"permissionDecision":"allow"'; ha
 has "handback: ... and the original line kept" "$o" "A-OUT-FILE:"; isjson "handback: output is JSON" "$o"
 fresh; X=${H//\"message\":\"/\"extra\":7,\"message\":\"}; o=$(printf '%s' "$X" | bash "$hooks/aout-handback.sh"); has "handback: every other tool_input field is kept as it came" "$o" '"extra":7'
 fresh; B=${H//report.md/bad.md}
-o=$(printf '%s' "$B" | bash "$hooks/aout-handback.sh"); has "handback: a bad report is sent back once (deny)" "$o" '"permissionDecision":"deny"'
-has "handback: ... with the contract prefix and no-redo sentence" "$o" "A-OUT contract:"; has "handback: ... and the defects" "$o" "unknown Kind: essay"; isjson "handback: deny output is JSON" "$o"
-[ -f "$AOUT_STATE/a38197cec2bbe4e9d" ] && ok "handback: the one-chance count is written" || bad "handback: count" "no file"
-o=$(printf '%s' "$B" | bash "$hooks/aout-handback.sh"); has "handback: the second time it is passed on (allow)" "$o" '"permissionDecision":"allow"'
-has "handback: ... with a SCHEMA MISMATCH label" "$o" "SCHEMA MISMATCH"; has "handback: ... and a line for the user" "$o" '"systemMessage":"The A Skill: report'
-fresh; M=${H//report.md/nope.md}; o=$(printf '%s' "$M" | bash "$hooks/aout-handback.sh"); has "handback: a missing file by a writer gets its one chance" "$o" "deny"
-fresh; E=${M//general-purpose/Explore}; o=$(printf '%s' "$E" | bash "$hooks/aout-handback.sh"); lacks "handback: a missing file by a helper with no Write tool is not sent back" "$o" "deny"; has "handback: ... it is labelled" "$o" "SCHEMA MISMATCH"
+o=$(printf '%s' "$B" | bash "$hooks/aout-handback.sh"); has "handback: a bad report is passed on, never denied (allow)" "$o" '"permissionDecision":"allow"'; lacks "handback: ... no deny" "$o" "deny"
+has "handback: ... with a SCHEMA MISMATCH label" "$o" "SCHEMA MISMATCH"; has "handback: ... the defects" "$o" "unknown Kind: essay"; has "handback: ... and a warning line for the user" "$o" '"systemMessage":"The A Skill: warning, report'; isjson "handback: output is JSON" "$o"
+[ ! -e "$AOUT_STATE/a38197cec2bbe4e9d" ] && ok "handback: no count file is written" || bad "handback: count" "file exists"
+fresh; M=${H//report.md/nope.md}; o=$(printf '%s' "$M" | bash "$hooks/aout-handback.sh"); has "handback: a missing file by a writer is labelled, not denied" "$o" "SCHEMA MISMATCH"
+fresh; E=${M//general-purpose/Explore}; o=$(printf '%s' "$E" | bash "$hooks/aout-handback.sh"); lacks "handback: a missing file by a helper with no Write tool is not denied" "$o" "deny"; has "handback: ... it is labelled" "$o" "SCHEMA MISMATCH"
 fresh; Dr=$(sub handback-file.json); Dm=${Dr/A-OUT-FILE:/A-OUT v1\\nKind: review\\nA-OUT-FILE:}
-o=$(printf '%s' "${Dr/A-OUT-FILE: /Saved. A-OUT-FILE: }" | bash "$hooks/aout-handback.sh"); has "handback: a path line with text before it counts as broken" "$o" "deny"
-fresh; o=$(printf '%s' "$Dm" | bash "$hooks/aout-handback.sh"); has "handback: a report dumped as text counts as broken" "$o" "deny"
+o=$(printf '%s' "${Dr/A-OUT-FILE: /Saved. A-OUT-FILE: }" | bash "$hooks/aout-handback.sh"); has "handback: a path line with text before it counts as broken (labelled)" "$o" "SCHEMA MISMATCH"
+fresh; o=$(printf '%s' "$Dm" | bash "$hooks/aout-handback.sh"); has "handback: a report dumped as text counts as broken (labelled)" "$o" "SCHEMA MISMATCH"
 fresh; o=$(swap "$Dr" "$rr/proj/report.md" "C:/Windows/x.md" | bash "$hooks/aout-handback.sh"); has "handback: a path outside the runs folder counts as broken" "$o" "outside the runs folder"
 fresh; o=$(swap "$Dr" "$rr/proj/report.md" "$rr/proj/../../x.md" | bash "$hooks/aout-handback.sh"); has "handback: a path with .. out of the runs folder is refused" "$o" "outside the runs folder"
 if command -v cygpath >/dev/null 2>&1; then
@@ -68,13 +66,13 @@ fresh; before=$(find "$tmp/runs" -path '*/.state' -prune -o -type f -exec cksum 
 # ---- aout-stop (the plain path)
 fresh; S=$(sub stop-plain.json)
 o=$(printf '%s' "$S" | bash "$hooks/aout-stop.sh"); [ -z "$o" ] && ok "stop: a good report is not blocked" || bad "stop: good" "$o"
-o=$(printf '%s' "${S//report.md/bad.md}" | bash "$hooks/aout-stop.sh"); has "stop: a bad report is blocked once" "$o" '"decision":"block"'; has "stop: ... with the contract prefix" "$o" "A-OUT contract:"; isjson "stop: block output is JSON" "$o"
-o=$(printf '%s' "${S//\"stop_hook_active\":false/\"stop_hook_active\":true}" | bash "$hooks/aout-stop.sh"); [ -z "$o" ] && ok "stop: the second stop (stop_hook_active true) is never blocked" || bad "stop: second" "$o"
+o=$(printf '%s' "${S//report.md/bad.md}" | bash "$hooks/aout-stop.sh"); has "stop: a bad report gets a warning line" "$o" '"systemMessage":"The A Skill: warning'; lacks "stop: ... and is not blocked" "$o" "block"; isjson "stop: output is JSON" "$o"
+o=$(printf '%s' "${S//\"stop_hook_active\":false/\"stop_hook_active\":true}" | bash "$hooks/aout-stop.sh"); [ -z "$o" ] && ok "stop: the second stop (stop_hook_active true) says nothing" || bad "stop: second" "$o"
 o=$(printf '%s' "$(sub stop-handback.json)" | bash "$hooks/aout-stop.sh"); [ -z "$o" ] && ok "stop: a hand-back path stop (no message in the input) is untouched and silent" || bad "stop: handback path" "$o"
 o=$(printf '%s' "$(sub stop-internal.json)" | bash "$hooks/aout-stop.sh"); [ -z "$o" ] && ok "stop: an internal agent (empty agent_type) is untouched" || bad "stop: internal" "$o"
-o=$(printf '%s' "${S//report.md/nope.md}" | bash "$hooks/aout-stop.sh"); has "stop: a missing file by a writer is blocked once" "$o" "block"
+o=$(printf '%s' "${S//report.md/nope.md}" | bash "$hooks/aout-stop.sh"); has "stop: a missing file by a writer gets a warning line" "$o" "systemMessage"; lacks "stop: ... not blocked" "$o" "block"
 o=$(printf '%s' "${S//report.md/nope.md}" | sed 's/"general-purpose"/"Explore"/' | bash "$hooks/aout-stop.sh"); [ -z "$o" ] && ok "stop: a missing file by a helper with no Write tool is not blocked" || bad "stop: nowrite" "$o"
-o=$(printf '%s' "${S/A-OUT-FILE: /Done. A-OUT-FILE: }" | bash "$hooks/aout-stop.sh"); has "stop: a path line with text before it is blocked as broken" "$o" "block"
+o=$(printf '%s' "${S/A-OUT-FILE: /Done. A-OUT-FILE: }" | bash "$hooks/aout-stop.sh"); has "stop: a path line with text before it is warned about as broken" "$o" "systemMessage"
 before=$(find "$tmp/runs" -type f -exec cksum {} + | sort); printf '%s' "${S//report.md/bad.md}" | bash "$hooks/aout-stop.sh" >/dev/null; after=$(find "$tmp/runs" -type f -exec cksum {} + | sort)
 [ "$before" = "$after" ] && ok "stop: nothing is written" || bad "stop: wrote" ""
 

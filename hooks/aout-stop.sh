@@ -2,9 +2,8 @@
 # SubagentStop hook of the A-OUT contract (feature 16), for a subagent that did NOT hand its report back (the plain path:
 # when Claude Code is not in auto mode). On the hand-back path last_assistant_message is absent from the input (live test), so nothing
 # happens here (aout-handback.sh did the job). When the reply is a report line whose file does not fit,
-# or a report dumped as text, the SAME subagent is blocked ONCE (decision block, "do not redo any work"); the second stop
-# (stop_hook_active true) is never blocked, so no count is kept. A helper that cannot write files is not blocked for a
-# missing file. Never writes anything. Fails open with one notice for the user when its input is not in the shape the live
+# or a report dumped as text, the user gets one warning line; nothing is blocked. A helper that cannot write files is not
+# warned about a missing file. Never writes anything. Fails open with one notice for the user when its input is not in the shape the live
 # test saw. Skips another plugin's agents and Claude Code's internal agents (empty agent_type).
 here=${CLAUDE_PLUGIN_ROOT:-${0%/*}/..}/hooks; here=${here//\\//}
 . "$here/aout-lib.sh"
@@ -41,6 +40,6 @@ else
   fi
 fi
 what=reply; [ -n "$path" ] && what=report
-aout_json "A-OUT contract: your $what does not follow the contract (${here%/hooks}/templates/agent-output.md). Do not redo any work or rerun any command or search: put the report you already have into the file in the schema, then reply with exactly one line, A-OUT-FILE: <path> (or A-OUT-DIRECT and a short answer, if there is nothing worth a report). Defects: ${defects//$'\n'/; }"
-printf '{"decision":"block","reason":"%s"}' "$REPLY"
+aout_json "The A Skill: warning, the $what of a subagent ($at) does not follow the A-OUT contract. Defects: ${defects//$'\n'/; }"
+printf '{"systemMessage":"%s"}' "$REPLY"
 exit 0

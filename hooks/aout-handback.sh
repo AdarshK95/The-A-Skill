@@ -4,10 +4,9 @@
 # the main agent receives it). It classifies the message (hooks/aout-check.sh --reply):
 #   direct / none  -> allowed untouched
 #   file <path>    -> the report file is checked once (--file): it fits -> allowed, with a label and the report's head at
-#                     the top of the message; it does not fit -> the SAME subagent is sent back ONCE (deny, with the defects
-#                     and "do not redo any work"); the count of that one chance is the only file this hook writes; the
-#                     second time (or when a reformat cannot help) the message is allowed with a SCHEMA MISMATCH label
-#   broken         -> a report dumped as text, a path with text around it: the same one chance
+#                     the top of the message; it does not fit -> the message is allowed with a SCHEMA MISMATCH label and a
+#                     warning line for the user (nothing is denied or sent back)
+#   broken         -> a report dumped as text, a path with text around it: the same label and warning
 # Never writes, moves or rewrites a report. Fails open with one notice for the user when its input is not in the shape the
 # live test saw. Skips another plugin's agents and Claude Code's internal agents. Bash builtins (one bash for the checker).
 here=${CLAUDE_PLUGIN_ROOT:-${0%/*}/..}/hooks; here=${here//\\//}
@@ -29,7 +28,7 @@ case ${cls%% *} in
   file|broken) ;;
   *) aout_fail_open "checker-aout-handback" "the A-OUT checker gave no answer (\"${cls:0:40}\"); reports are passed on unchecked.";;
 esac
-path=""; shown=""; defects=""; fixable=1
+path=""; shown=""; defects=""
 if [ "${cls%% *}" = broken ]; then
   defects=${cls#broken }
 else
@@ -40,7 +39,6 @@ else
     path=$REPLY
     if [ ! -f "$path" ]; then
       defects="report file missing: $path"
-      aout_nowrite "$at" && fixable=0
     else
       defects=$(bash "$here/aout-check.sh" --file "$path"); rc=$?
       case $rc in 0) defects="";; 1) [ -n "$defects" ] || aout_fail_open "checker-aout-handback" "the A-OUT checker said nothing about {$path}; the report is passed on unchecked.";; *) aout_fail_open "checker-aout-handback" "the A-OUT checker failed on $path (exit $rc); the report is passed on unchecked.";; esac
@@ -61,13 +59,5 @@ if [ -z "$defects" ]; then
   aout_head "$path"
   allow "A-OUT report: correct format · $shown"$'\n'"$REPLY"
 fi
-aout_state; st=$REPLY; cnt=$st/$aid
-if (( fixable )) && [ -n "$aid" ] && [ ! -e "$cnt" ]; then
-  mkdir -p "$st" 2>/dev/null && : > "$cnt" 2>/dev/null
-  what=reply; [ -n "$path" ] && what=report
-  aout_json "A-OUT contract: your $what does not follow the contract (${here%/hooks}/templates/agent-output.md). Do not redo any work or rerun any command or search: put the report you already have into the file in the schema, then hand back exactly one line, A-OUT-FILE: <path> (or A-OUT-DIRECT and a short answer, if there is nothing worth a report). Defects: ${defects//$'\n'/; }"
-  printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s"}}' "$REPLY"
-  exit 0
-fi
 one=${defects%%$'\n'*}
-allow "A-OUT report: SCHEMA MISMATCH · ${defects//$'\n'/; } · ${shown:-no file}. Read it with care, as a:report says; do not rerun the subagent." "The A Skill: report ${shown:-from $at} is SCHEMA MISMATCH ($one)."
+allow "A-OUT report: SCHEMA MISMATCH · ${defects//$'\n'/; } · ${shown:-no file}. Read it with care, as a:report says; do not rerun the subagent." "The A Skill: warning, report ${shown:-from $at} is SCHEMA MISMATCH ($one)."

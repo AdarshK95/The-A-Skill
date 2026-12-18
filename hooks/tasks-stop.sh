@@ -1,10 +1,10 @@
 #!/bin/bash
-# Stop (feature 23): blocks the end of a turn ONCE while a feature file this session edited has a Tasks row the user has
+# Stop (feature 23): warns at the end of a turn (blocks nothing) while a feature file this session edited has a Tasks row the user has
 # not been given: State "new" (an ask written but not acted on) or "result not shown" (a finished side task whose result
-# is not in a reply yet). Never blocks on running, waiting for you, queued, done or dropped by you, and never twice in a
+# is not in a reply yet). Never warns on running, waiting for you, queued, done or dropped by you, and never twice in a
 # row (stop_hook_active). The files are the feature files ("/activity/", ".md") in the early store
 # /tmp/a-skill-files-<session> that hooks/monitor.sh writes, read the way contents-stop.sh reads it. A Tasks table it
-# cannot read (header not the template's, an unknown State, a file it cannot open) never blocks: it is said once per
+# cannot read (header not the template's, an unknown State, a file it cannot open) is only said, once per
 # session. Writes nothing but that notice marker. Bash builtins only. Tested by tests/tasks-stop-fixtures.sh.
 [ -n "$A_SKILL_LEARNING" ] && exit 0
 IFS= read -r -d '' in
@@ -58,9 +58,8 @@ if [ -n "$bad" ] && [ ! -f "$state/a-skill-tasks-note-$s" ]; then
   note=$REPLY
 fi
 if [ -n "$open" ]; then
-  aout_json "Tasks rows$open are new (not acted on) or hold a result the user has not been shown. Before you end: for each new one, read ${here%/hooks}/skills/breakdown/inflight.md and follow it; put each finished result in your reply and set its row to done; set a row to waiting for you when it waits on the user. Do not redo finished work."
-  if [ -n "$note" ]; then printf '{"decision":"block","reason":"%s","systemMessage":"%s"}' "$REPLY" "$note"
-  else printf '{"decision":"block","reason":"%s"}' "$REPLY"; fi
+  aout_json "The A Skill: warning, Tasks rows$open are new (not acted on) or hold a result you have not been shown."
+  if [ -n "$note" ]; then printf '{"systemMessage":"%s %s"}' "$REPLY" "$note"; else printf '{"systemMessage":"%s"}' "$REPLY"; fi
 elif [ -n "$note" ]; then
   printf '{"systemMessage":"%s"}' "$note"
 fi

@@ -70,9 +70,6 @@ run "start.sh runs at a session start" '' start.sh '{}'
 run "phrase.sh runs" '' phrase.sh '{"prompt":"that is wrong, you did not do what I asked","session_id":"smoke"}'
 run "instincts.sh runs" '' instincts.sh '{"tool_name":"Read","tool_input":{"file_path":"a"},"session_id":"smoke"}'
 run "observe.sh runs" '' observe.sh '{"tool_name":"Read","tool_input":{"file_path":"a"},"tool_response":"x","tool_use_id":"t1"}'
-run "scope.sh asks outside code_scope" '"permissionDecision":"ask"' scope.sh "{\"session_id\":\"s\",\"cwd\":\"$tmp/proj\",\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"$tmp/proj/other/x.txt\"}}"
-run "scope.sh is silent inside code_scope" '' scope.sh "{\"session_id\":\"s\",\"cwd\":\"$tmp/proj\",\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"$tmp/proj/src/x.txt\"}}"
-[ -z "$OUT" ] || bad "scope.sh is silent inside code_scope" "output: $OUT"
 
 # 4. the A-OUT checker and its self-test (aout-check.sh and aout-lib.sh)
 bash "$H/aout-selftest.sh" > "$tmp/self.out" 2> "$tmp/err"; rc=$?
