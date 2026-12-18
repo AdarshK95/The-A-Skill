@@ -37,7 +37,7 @@ out=$(fire a "$dump")
 [[ $out == *'"hookEventName":"UserPromptSubmit"'* ]] && ok "output is a UserPromptSubmit hook result" || bad "output shape"
 node -e 'JSON.parse(process.argv[1])' "$out" 2>/dev/null && ok "output is valid JSON" || bad "output is not valid JSON"
 sm=${out#*\"systemMessage\":\"}; sm=${sm%%\"*}
-[[ $sm == "The A Skill: this seems to be a big one. Let me break this down properly." ]] && ok "the line you see reads like the agent speaking, with no counts" || bad "the line you see is not the agent-style line" "$sm"
+[[ $sm == "The A Skill: "?* && $sm != *[0-9]" words"* ]] && ok "the line you see reads like the agent speaking, with no counts" || bad "the line you see is not the agent-style line" "$sm"
 
 # the answer window: a short message right after a fire is the answer; another session and an expired window fire again
 rm -rf "$tmp/state"; mkdir -p "$tmp/state"

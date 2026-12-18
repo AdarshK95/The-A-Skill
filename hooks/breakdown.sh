@@ -174,6 +174,51 @@ ctx="A Skill breakdown hook: this message matched ($why)."
 [ -n "$cur" ] && ctx="$ctx Open work, for reference only; what the user just said wins as the reading of the ask, never as leave to drop that work (finish it first unless the user says to stop or pin it; ${here%/hooks}/skills/breakdown/inflight.md): $cur."
 ctx="$ctx Before any tool call, make the first block of your reply a heading line Breakdown followed by five indented labelled lines, each on its own line, and nothing else in the block. Print the whole block inside a fenced code block (three backticks, no language) so the line breaks and indentation survive the chat's markdown. Task: <new major task | continuation of \"<open work>\" | subtask of \"<open work>\" | side task>. Sub-tasks: <N>, then the N asks numbered one per line as short phrases of the user's words, never run together in one line. Read as: one line per misheard or informal term, \"term\" = what you took it to be, plus any scope you chose that the user did not state, or: nothing to resolve. My plan: one plain line, what you understood the user wants and what you will do first, in your own words (no more than one sentence each). Next: <continuing | breaking this down>. N counts only the asks the user made in their own words; pasted text, logs, lists and quoted output are material, never sub-tasks, and your own answer items are never counted. A side task is only a short unrelated interruption while open work carries on; a separate piece of work with its own deliverable is a new major task. Use the task-continuity call you already make under turn.md item 2; do not decide it twice. If the message is one ask or one deliverable, set Next to continuing and carry on. Otherwise set Next to breaking this down and run the a:breakdown skill, which ends with a brief and a stop."
 ctx=${ctx//\\/\\\\}; ctx=${ctx//\"/\\\"}
-sm="The A Skill: this seems to be a big one. Let me break this down properly."; [ -n "$note" ] && sm="$sm ${note#The A Skill: }"
+# Display wording only (theme): the line the user sees is picked at random from a set that matches the message size.
+# Tiers by word count: small < BD_TIER_MED, medium < BD_TIER_LARGE, large < BD_TIER_HUGE, very large above (or over BD_CAP).
+# Keep every line free of double quotes and backslashes: it is printed inside JSON.
+BD_TIER_MED=70; BD_TIER_LARGE=140; BD_TIER_HUGE=300
+if [ "$words" = big ] || [ "$words" -ge "$BD_TIER_HUGE" ]; then
+  tier=(
+    "Yowza... that was a big one! Give me a moment to untangle all of this before I lose the plot. :)"
+    "Whoa, that's quite a brain dump! Let me get everything in order. Don't want to miss the good bits!"
+    "Well, someone had a lot on their mind! Ha! Let me break this mountain of thoughts into something manageable."
+    "Okay... that's a LOT to unpack. Let me take this one step at a time."
+    "Phew! Quite the download you've just handed me. Let me digest all of that properly."
+    "Now THAT is a detailed prompt! Give me a moment. I want to make sure every little piece gets its attention."
+    "Haha, where do we even begin? There's a whole lot here, so let me get my thoughts straight first."
+    "Alright, big one! Let me get my head around the whole picture before diving in. Wouldn't want to jump the gun!")
+elif [ "$words" -ge "$BD_TIER_LARGE" ]; then
+  tier=(
+    "Ooh, there's quite a bit packed in here. Let me break it down."
+    "Now that's a detailed one! Let's make sure I don't miss anything."
+    "Alright, quite the collection of thoughts! Time to bring some order to them."
+    "There's a lot to connect here. Let me work through it piece by piece."
+    "Okay, this deserves more than a quick glance. Let's get into the details."
+    "Whoa, quite a few threads to follow! Let me sort through them."
+    "That's a substantial amount to work with. Time to put the pieces together."
+    "Right, let's roll up our sleeves. There's some proper thinking to do here.")
+elif [ "$words" -ge "$BD_TIER_MED" ]; then
+  tier=(
+    "Hmm, there's a bit more going on here. Let me look closer."
+    "Okay, now we're getting somewhere! Let me sort this out."
+    "Quite a few things to consider. Give me a moment."
+    "I see a few moving pieces here. Let's connect them."
+    "Alright, there's some thinking involved in this one."
+    "That's a fair bit to chew on. Let me dig in."
+    "Interesting! Let me untangle these thoughts a little."
+    "Not a quick one, this. Let's give it some proper attention.")
+else
+  tier=(
+    "Alright, let's take a look at this."
+    "Got it! Let me put my thinking cap on."
+    "A little something to work with. Let's see."
+    "Okay, I see where we're going with this."
+    "Right then, let's make sense of this."
+    "Not too much to unpack here. Let's get into it."
+    "Alrighty, give me a moment to connect the dots."
+    "I've got you. Let's work through this.")
+fi
+sm="The A Skill: ${tier[RANDOM % ${#tier[@]}]}"; [ -n "$note" ] && sm="$sm ${note#The A Skill: }"
 printf '{"systemMessage":"%s","hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"%s"}}' "$sm" "$ctx"
 exit 0
