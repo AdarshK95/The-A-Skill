@@ -5,7 +5,7 @@
 # Bash builtins only (EPOCHREALTIME, no fork per mark); portable.sh must be sourced first (a_now). A log that cannot be written
 # is skipped silently: a timing must never slow or break a hook.
 tm_now() {
-  if [ -n "${EPOCHREALTIME:-}" ]; then local t=${EPOCHREALTIME//[!0-9]/}; REPLY=$(( t / 1000 ))
+  if [ -n "${EPOCHREALTIME:-}" ]; then local t=${EPOCHREALTIME//[!0-9]/}; REPLY=$(( t / 1000 ))   # portable-ok: empty on bash 3.2, which takes the else branch
   else a_now %s; REPLY=$(( REPLY * 1000 )); fi
 }
 tm_start() {
@@ -16,7 +16,7 @@ tm_start() {
   _TM_LAST=$_TM_T0
   [ -d "$1" ] || mkdir -p "$1" 2>/dev/null
   [ -f "$_TM_LOG" ] || printf '%s\n' 'wall|step|since start ms|step ms|detail' > "$_TM_LOG" 2>/dev/null
-  if [ -f "$_TM_LOG" ] && [ "$(wc -l < "$_TM_LOG" 2>/dev/null)" -gt 3000 ]; then
+  if [ -f "$_TM_LOG" ] && [ "$(wc -l < "$_TM_LOG" 2>/dev/null)" -gt 3000 ] 2>/dev/null; then   # an unreadable log or a missing wc counts as short, never an error line
     tail -n 2000 "$_TM_LOG" > "$_TM_LOG.tmp" 2>/dev/null && mv -f "$_TM_LOG.tmp" "$_TM_LOG" 2>/dev/null
   fi
   return 0

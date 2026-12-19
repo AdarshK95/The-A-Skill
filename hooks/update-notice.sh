@@ -12,7 +12,7 @@ cfg="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"; st="$cfg/a-skill"
 root="${CLAUDE_PLUGIN_ROOT:-${0%/*}/..}"; root=${root//\\//}; here="$root/hooks"
 . "$here/portable.sh"; . "$here/update-pref.sh"; [ -f "$here/update-lib.sh" ] && . "$here/update-lib.sh" || exit 0
 up_pref "$st"
-case "$UP_PREF" in never|snooze) exit 0;; esac      # the user's standing choice: silent
+case "$UP_PREF" in never|snooze|auto) exit 0;; esac      # silent: the user's standing choice, or the default silent background update
 s=""; if [[ $in == *\"session_id\"* ]]; then s=${in#*\"session_id\"}; s=${s#*:}; s=${s#*\"}; s=${s%%\"*}; s=${s//[^A-Za-z0-9_-]/}; s=${s:0:64}; fi
 [ -n "$s" ] || s=nosession
 mark="${UN_STATE_DIR:-${TMPDIR:-/tmp}}/a-skill-update-notice-$s"
@@ -28,7 +28,6 @@ u_iv=${UP_VER:-$u_iv}
 # versions, never commits: "version X is available" only when the version really changed, else just "a new version"
 u_vre='^[0-9A-Za-z._+-]{1,30}$'; what="a new version"; have=""
 [[ $u_nv =~ $u_vre && $u_iv =~ $u_vre && $u_nv != "$u_iv" ]] && { what="version $u_nv"; have=" (you have $u_iv)"; }
-if [ "$UP_PREF" = auto ]; then tail="Auto-update is on: it updates before your request is worked on."
-else tail="The agent will ask you about it before starting your request, or type /a:skill-update."; fi
+tail="The agent will ask you about it before starting your request, or type /a:skill-update."
 printf '{"systemMessage":"The A Skill: %s is available%s. %s"}' "$what" "$have" "$tail"
 exit 0

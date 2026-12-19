@@ -26,9 +26,9 @@ while IFS= read -r f; do
   d=$((t1-t0)); pct="new"; [ "$t0" -gt 0 ] && pct="$((d*100/t0))%"
   printf '%-42s %7s>%-7s %8s>%-8s %6s>%-6s %+5d %5s  %s\n' "$f" "$w0" "$w1" "$c0" "$c1" "$t0" "$t1" "$d" "$pct" "$(label "$d" "$t0")"
   tw0=$((tw0+w0)); tw1=$((tw1+w1)); tt0=$((tt0+t0)); tt1=$((tt1+t1))
-  case "$f" in hooks/session.md|hooks/turn.md) al0=$((al0+t0)); al1=$((al1+t1));; esac
+  case "$f" in hooks/session.md|hooks/turn.md|hooks/plan.md) al0=$((al0+t0)); al1=$((al1+t1));; esac
 done <<< "$files"
 echo
 printf 'TOTAL changed files: words %s>%s (%+d), tokens %s>%s (%+d)\n' "$tw0" "$tw1" $((tw1-tw0)) "$tt0" "$tt1" $((tt1-tt0))
-if [ "$al0" != "$al1" ]; then printf 'ALWAYS-ON (session.md + turn.md, paid on every message): tokens %s>%s (%+d)\n' "$al0" "$al1" $((al1-al0)); else echo "ALWAYS-ON (session.md + turn.md): unchanged"; fi
+if [ "$al0" != "$al1" ]; then printf 'ALWAYS-ON (session.md + turn.md + plan.md, paid on every message; plan.md on typed ones only): tokens %s>%s (%+d)\n' "$al0" "$al1" $((al1-al0)); else echo "ALWAYS-ON (session.md + turn.md + plan.md): unchanged"; fi
 echo "Guide: trivial <=25 tokens, small <=100, medium <=300, large >300 (per file). A small change should land trivial or small."

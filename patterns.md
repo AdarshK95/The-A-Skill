@@ -53,7 +53,7 @@ Look for:
 - two server instances or a retry run the same job or migration twice
 - a result applied after the user moved to another item, chat or page
 Do instead: disable while pending; tag each request and apply only the latest; the server refuses a stale version; make jobs safe to run twice.
-Count: 76 · Last seen: 2026-12-17
+Count: 78 · Last seen: 2026-12-18
 
 ### A3 · ★ The front end and back end disagree after one side changed
 Applies to: any call across a boundary (front end to API, service to service, tool call, stored data read by new code) and similar
@@ -61,8 +61,9 @@ Look for:
 - an endpoint, field, header or flag removed or renamed on one side only
 - the client recomputes a status the server already decided
 - stored data or saved settings in the old shape read by the new code without a migration
+- one side has more values than the other (a three-way setting such as Auto/Light/Dark passed as two), or each side re-announces what it received, so the two keep setting each other
 Do instead: search every caller when a contract changes; the client shows the server's decision; migrate or accept the old shape.
-Count: 33 · Last seen: 2026-12-17
+Count: 34 · Last seen: 2026-12-18
 
 ### A4 · A value that changes per environment is written into the code
 Applies to: any URL, host, port, path, key, date, limit or label in code or config (base URL, tenant id, drive path, today's date) and similar
@@ -82,7 +83,7 @@ Look for:
 - values not trimmed or normalised before compare or store
 - a check on the client only, none on the server
 Do instead: validate and normalise at the server boundary; reject reserved names; escape on output.
-Count: 56 · Last seen: 2026-12-14
+Count: 60 · Last seen: 2026-12-19
 
 ### A6 · The code does not do what the ticket or comment says in an edge case
 Applies to: any branch of business logic (empty list, first run, zero, missing optional field, last page) and similar
@@ -91,7 +92,7 @@ Look for:
 - an early return or condition that skips a required step
 - two flows that should match (create and edit, single and bulk) behave differently
 Do instead: list the edge cases from the stated behaviour and walk each through the code before calling it done.
-Count: 60 · Last seen: 2026-12-12
+Count: 61 · Last seen: 2026-12-18
 
 ### A7 · A list, total or filter is built from the wrong or partial set of records
 Applies to: any search, filter, grouping, count or join (people list, totals, options, dedupe) and similar
@@ -121,6 +122,16 @@ Look for:
 - rounding or formatting that changes the meaning
 Do instead: parse with an explicit zone and format; test the edges (zero, leap day, month end).
 Count: 43 · Last seen: 2026-12-10
+
+### A10 · A ported or embedded tool loses features of the original without anyone listing them
+Applies to: moving a local tool into a hosted app, embedding a page in a frame, reusing a component in a read-only or export mode, replacing a built-in panel with a new one, and similar
+Look for:
+- a mode or flag (read-only, export, embed, sandbox) switched on without listing every feature it turns off
+- a new component built for a job the original already does (a second chat box, a second settings panel)
+- features that need the original's local server, storage or network quietly dead in the new host
+- data the original enriched or kept between runs (descriptions, history, summaries) not produced by the new pipeline
+Do instead: before porting, list every feature of the original with its state in the new host (kept, replaced, dropped) and have the owner agree to each drop; reuse the original's own component over a new one.
+Count: 1 · Last seen: 2026-12-18
 
 ## B · Screens and browser
 
@@ -182,7 +193,7 @@ Look for:
 - a role compared by name, ignoring roles it includes (Write includes Read, a group includes its members)
 - cached or default access used when the source is down
 Do instead: enforce in one shared function every route calls; check at the moment of use; deny when the data is missing.
-Count: 91 · Last seen: 2026-12-10
+Count: 95 · Last seen: 2026-12-19
 
 ### C2 · An endpoint is open, or trusts who the client says it is
 Applies to: any route, proxy, webhook or service-to-service call and similar
@@ -227,7 +238,7 @@ Look for:
 - an ambiguous match (prefix, case, display name) taken as unique
 - a default chosen silently when nothing matches
 Do instead: resolve through one shared function; fail when the match is not unique.
-Count: 55 · Last seen: 2026-12-17
+Count: 56 · Last seen: 2026-12-19
 
 ### C7 · A slow call blocks the server, or work repeats without need
 Applies to: any network, database, directory or disk call on a request path or event loop and similar
@@ -266,8 +277,9 @@ Look for:
 - a container or job running with more privilege than it needs
 - a secret exposed to untrusted pull-request code, interpolated into a shell, or printed in a log
 - a setting that contradicts another file (port, path, environment name)
-Do instead: pin versions; least privilege; pass secrets through the platform's secret store only.
-Count: 41 · Last seen: 2026-12-10
+- a deploy target or credential never checked before the first publish, or a check that only tests "present", not "right"
+Do instead: pin versions; least privilege; pass secrets through the platform's secret store only; check that a value points at the intended environment before publishing.
+Count: 43 · Last seen: 2026-12-17
 
 ### D3 · ★ A script reports success when it failed, or stops the wrong process
 Applies to: any launcher, setup or helper script (.ps1, .sh, .py, npm script) and similar
@@ -277,7 +289,7 @@ Look for:
 - a script run from another folder that cannot import its modules, or a documented command that does not work
 - output not flushed before the script exits
 Do instead: stop at the first failure with a non-zero exit; track the process ids you start; resolve paths from the script's own folder.
-Count: 34 · Last seen: 2026-12-17
+Count: 35 · Last seen: 2026-12-19
 
 ### D4 · Generated, local or production files are committed
 Applies to: any file added to the repository (test results, local settings, migration state, data dumps) and similar
@@ -295,8 +307,9 @@ Look for:
 - no test for the changed behaviour, or a test that asserts nothing that could fail
 - a test placed or named so the default test command never runs it
 - a test that needs a live service or changes global state for other tests
+- a check that compares a diff of a file the version control does not track, so it shows nothing and cannot fail
 Do instead: write the test first and see it fail; run it with the project's own test command; isolate it.
-Count: 23 · Last seen: 2026-12-17
+Count: 29 · Last seen: 2026-12-19
 
 ### E2 · A doc, comment or message says something the code does not do
 Applies to: any README, docstring, code comment, UI text or PR description and similar

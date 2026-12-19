@@ -38,7 +38,7 @@ Shape in a CLAUDE.md: a `## Commit` heading followed by the same `- key: value` 
 | reviewer_request | @copilot | What `gh pr edit --add-reviewer` is given after each push; `none` skips the request. |
 | review_timeout | 30m | How long the wait runs before it gives up. |
 | review_interval | 60s | How often the wait asks GitHub. |
-| test | the `check:` line of .a/project.md | The command a quick fix must pass. With none, say "no test command" and ask what proves the fix. |
+| test | the `full check` entry under `checks:` in .a/project.md, or its old `check:` line | The command a quick fix must pass. With none, say "no test command" and ask what proves the fix. |
 | stage | session | `session`: commit the files edited in this session, list the others and ask. `all`: every changed file. |
 
 ## How to read them

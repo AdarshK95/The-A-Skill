@@ -14,6 +14,7 @@ Read when a message arrives while you work ("The user sent a new message while y
      Continuing: <what carries on, or: stopped at <step> because <why>>
      Recorded:   <T number, I number>
    ```
+   Then the Plan line below the note, as ${CLAUDE_PLUGIN_ROOT}/hooks/plan.md says.
 3. **Record it.** One row in the Tasks section of the feature file in use (the docs skill's Tasks), the moment it is sorted.
 4. **No feature file yet.** Ask once, when the second ask arrives (not on every message), whether to keep the asks in the reply footer only; on yes create no file, and the asks become the first Tasks rows if the work grows into a plan.
 5. **Act by its label.** Size: S is done in minutes and touches no file the main work changes; M is a real change on one stack with no open design question; L is a new system, several stacks, a migration or an open design question.

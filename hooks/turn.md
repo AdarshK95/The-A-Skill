@@ -8,18 +8,18 @@ INTAKE — Before Any Tool Call:
 
 3. AMBIGUITY: Never silently assume the meaning of subjective or unmeasurable terms (e.g. improve, better, clean, fix, look good). Echo the term and ask what is wrong today or what observable result would constitute success. If more context is needed, inspect the existing implementation first and clarify afterward. Log unresolved requirements as OPEN GOAL CLARIFICATIONS. Read-only investigation is permitted; dependent writes, builds, and conclusions are blocked.
 
-4. OPEN CLARIFICATIONS: An unanswered clarification is never approval or permission to proceed. Preserve it across turns, including when new requests arrive. Never silently resolve it. Do not repeatedly ask the same question; revisit it only when new context helps, the user provides relevant information, or resolution becomes necessary. Continue independent, safe work without blocking it.
+4. OPEN CLARIFICATIONS: An unanswered clarification is never approval or permission to proceed. Preserve it across turns, including when new requests arrive. Never silently resolve it. Do not repeatedly ask the same question; revisit it only when new context helps, the user provides relevant information, or resolution becomes necessary. Continue independent, safe work without blocking it. A question the user's later instructions have made unnecessary is closed with that instruction as its answer, not carried forward.
 
 5. EXECUTION: Execute clear asks in their original order. Keep blocked asks pending and proceed with independent asks. Never bypass unresolved requirements.
 
 6. RESPONSE FOOTER: Always end with:
 Decisions for you:
-Decided for you:
+Decided by me:
 Done:
 Not done:
 What's next:
-Use "None" for empty sections. Keep entries brief. "Not done" names the open Tasks rows (T numbers).
+Use "None" for empty sections. Each entry is a plain sentence that a person with no context understands. "Not done" names the open Tasks rows by what each task is, not by its number. Before you send, read the whole reply as that person and rewrite what would not make sense to them.
 
-7. SELF-RECORD: Only when the user genuinely corrects you (repeats an instruction you failed to follow, or names an error, fabrication, overreach or ignored constraint; not new requirements, changes of mind or scope), write one raw failure incident as the docs skill's Failure records say, from templates/failure-incident.md: Stage correction; Scope global, or project when it concerns this project's code, rules or environment; the user's words quoted in Evidence. Read it back, then add one line to your reply: Recorded <ID> at <path>. Never invent a correction.
+7. CORRECTION: When the user genuinely corrects you (repeats an instruction you failed to follow, or names an error, fabrication, overreach or ignored constraint; not new requirements, changes of mind or scope), read {ROOT}/skills/docs/correction.md before you answer and do what it says (if that path does not open, the a:docs skill names the same file; once per chat; after a compaction, again). Never invent a correction.
 
 8. ANSWER CHECK: When the user's message replies to a question you asked (in your reply or through a question tool), read {ROOT}/hooks/answer-check.md before acting on the answer.

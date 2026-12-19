@@ -8,6 +8,11 @@
             "type": "command",
             "command": "[ -n \"$A_SKILL_LEARNING\" ] || cat \"${CLAUDE_PLUGIN_ROOT}/hooks/session.md\"",
             "shell": "bash"
+          },
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/extensions.sh\"",
+            "shell": "bash"
           }
         ]
       },
@@ -38,6 +43,11 @@
           {
             "type": "command",
             "command": "[ -n \"$A_SKILL_LEARNING\" ] && exit 0\nr=$(printf '%s' \"${CLAUDE_PLUGIN_ROOT}\" | sed 's/\\\\/\\//g')\nsed \"s|{ROOT}|$r|g\" \"${CLAUDE_PLUGIN_ROOT}/hooks/turn.md\"",
+            "shell": "bash"
+          },
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/plan.sh\"",
             "shell": "bash"
           },
           {

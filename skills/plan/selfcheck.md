@@ -1,0 +1,26 @@
+The self-check of the plan skill, step 10. Read it now, right before you show the plan, and fix what fails.
+
+- every step traces to the user's own words under Instructions, read again now (What was asked is your summary, never the source), or to an approved finding;
+- a fix plan names its root-cause report and its state, and changes the origin; a fix with other work after it has Fix first in its Items heading;
+- every file a step names exists at that path, and every cited function, type or endpoint has the shape described;
+- anything that runs beside an existing system has its Neighbour read listed;
+- no live value is stated as a fact: each is a Live facts row with its command;
+- the goals were counted first and only the first one is planned, and its plan was split into Items when the slice count or the step total called for it;
+- the caller inventory is complete, each caller handled (M and above);
+- no step contradicts the constitution or reverses a decision without saying so and asking;
+- the tier is the one its highest signal sets, and that signal names a file or a decision;
+- Reuse candidates covers every new symbol, route, query or config path, each none with a reason (M and above);
+- no step adds a second path to something an existing path reaches, or a varying literal outside configuration;
+- every item has Needs:, the Build order agrees with it, items built at the same time share no file, and Pointer's N is the real step count;
+- every step has its check, together they cover the change, and each names its failure cases and what the user sees then;
+- nothing that is the user's to decide sits in a decided block;
+- the plan is no bigger than the ask: each step, setting and check traces to a need of the ask;
+- no step or Done line rests on an unverified fact;
+- the user's constraints, items and modes appear as they said them, and readings are marked as yours;
+- the target (repository, branch or worktree, environment) is named from a live read;
+- each rule on data has every way in listed;
+- each question in the reply carries its context, options with cost and suggestion;
+- every matching pattern has a row in Known failure patterns, so does each ★ entry of the groups read, and the step it names exists and does avoid it;
+- at M and above, the Alternatives (with the "do less" version) and Reuse candidates written in step 5 are there (this check does not write them);
+- every option offered has its cost on each side and one line saying which way you lean;
+- nothing a person reads names a thing by a code alone.

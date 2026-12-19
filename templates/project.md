@@ -3,7 +3,9 @@ Contents: settings for the A Skill in this project
 name: <project name>
 docs: _docs
 code_scope: <the only paths the agent may change, comma separated>
-check: <the command that runs the project's tests or checks>
+checks: <this project's own development checks, grouped so a change runs only those that cover it; how to define and choose them: skills/docs/checks.md>
+- <bucket, named for the part of the product it protects>: covers <paths or areas>; run <commands>
+- full check: <the command that runs everything>
 environments:
 - <name>: <how to tell it apart: a setting, an endpoint, a resource id>; production: <yes|no>
 not_targets: <paths that look like the code but must never be changed: generated copies, files other people own>
@@ -15,4 +17,4 @@ commit: (optional; the /a:commit settings for this project, each line overrides 
 - branch_pattern: <regular expression every pushed branch name must match, or leave out to read the repository's rule>
 - branch_template: <how a suggested branch name is built, for example feature/<ticket>-<slug>>
 - protected: <branches never pushed to directly, comma separated>
-- test: <the command a quick fix must pass, or leave out to use check>
+- test: <the command a quick fix must pass, or leave out to use the full check>

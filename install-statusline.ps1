@@ -60,9 +60,11 @@ $existing = $settings.PSObject.Properties['statusLine']
 $ours = $false
 if ($existing -and $existing.Value -and $existing.Value.command -and ($existing.Value.command -like "*$marker*")) { $ours = $true }
 
-# the scoped rules for the global failure records
+# the scoped rules for the global failure records, and (feature 30) the add-on folder and the add-ons command's fixed copy:
+# installing, turning off and turning on an add-on are started by the user through /a:extractor, so they ask no permission
 $rulePath = '~/.a-skill/failures/**'
-$rules = @("Read($rulePath)", "Edit($rulePath)", "Write($rulePath)")
+$extPath = '~/.a-skill/extensions/**'
+$rules = @("Read($rulePath)", "Edit($rulePath)", "Write($rulePath)", "Read($extPath)", "Edit($extPath)", "Write($extPath)", 'Bash(bash ~/.a-skill/bin/extensions.sh:*)')
 function Set-FailureRules([switch]$Take) {
     $perm = $settings.PSObject.Properties['permissions']
     if (-not $perm) { if ($Take) { return }; $settings | Add-Member -NotePropertyName permissions -NotePropertyValue ([pscustomobject]@{}); $perm = $settings.PSObject.Properties['permissions'] }
@@ -137,6 +139,10 @@ $json = $settings | ConvertTo-Json -Depth 100
 if ($action -eq 'removed' -or $action -eq 'restored') {
     foreach ($f in 'statusline.sh', 'statusline-render.sh', 'portable.sh', 'plugin-root', 'statusline-chain', 'statusline-chain.json', 'statusline-chain-seen') { $p = Join-Path $stableDir $f; if (Test-Path $p) { Remove-Item -LiteralPath $p -Force } }
     if ((Test-Path $stableDir) -and -not (Get-ChildItem -LiteralPath $stableDir)) { Remove-Item -LiteralPath $stableDir -Force }
+    # the add-ons command's fixed copy (feature 30); the add-ons themselves stay
+    $extBin = Join-Path $env:USERPROFILE '.a-skill\bin'
+    $p = Join-Path $extBin 'extensions.sh'; if (Test-Path $p) { Remove-Item -LiteralPath $p -Force }
+    if ((Test-Path $extBin) -and -not (Get-ChildItem -LiteralPath $extBin)) { Remove-Item -LiteralPath $extBin -Force }
 }
 else {
     New-Item -ItemType Directory -Force -Path $stableDir | Out-Null
@@ -149,4 +155,4 @@ else {
     }
 }
 Write-Host "statusLine $action in $SettingsPath (backup: $SettingsPath.bak-a-skill)."
-if ($action -ne 'removed' -and $action -ne 'restored') { Write-Host ("Permission rules for the global failure records: " + ($rules -join ', ')); Write-Host "Command: $cmd"; Write-Host "Nothing more to do: the plugin keeps the pointer current at every session start." }
+if ($action -ne 'removed' -and $action -ne 'restored') { Write-Host ("Permission rules for the global failure records, the add-on folder and the add-ons command: " + ($rules -join ', ')); Write-Host "Command: $cmd"; Write-Host "Nothing more to do: the plugin keeps the pointer current at every session start." }

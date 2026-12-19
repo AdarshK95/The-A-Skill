@@ -99,7 +99,7 @@ fi
 # the one place that edits settings.json: perl with JSON::PP; every value reaches it through the environment, never inside its text
 sl_perl() { perl -MJSON::PP -e '
 my ($mode,$path,$out,$cmd,$marker,$force)=@ENV{qw(SL_MODE SL_SETTINGS SL_OUT SL_CMD SL_MARKER SL_FORCE)};
-my @rules=("Read(~/.a-skill/failures/**)","Edit(~/.a-skill/failures/**)","Write(~/.a-skill/failures/**)");
+my @rules=("Read(~/.a-skill/failures/**)","Edit(~/.a-skill/failures/**)","Write(~/.a-skill/failures/**)","Read(~/.a-skill/extensions/**)","Edit(~/.a-skill/extensions/**)","Write(~/.a-skill/extensions/**)","Bash(bash ~/.a-skill/bin/extensions.sh:*)");
 my $raw="";
 if (-f $path) { local $/; open(my $f,"<:raw",$path) or exit 9; $raw=<$f>; close $f; }
 $raw="{}" if $raw !~ /\S/;
@@ -173,6 +173,7 @@ if [ "$do_status" = 1 ]; then
       if [ "$action" = removed ]; then
         for f in statusline.sh statusline-render.sh portable.sh plugin-root statusline-chain statusline-chain.json statusline-chain-seen; do rm -f "$stabledir/$f"; done
         rmdir "$stabledir" 2>/dev/null
+        rm -f "$HOME/.a-skill/bin/extensions.sh"; rmdir "$HOME/.a-skill/bin" 2>/dev/null   # the add-ons command's fixed copy (feature 30); the add-ons stay
       fi
       say "statusLine $action in $settings (backup: $bak)."
       [ "$action" = removed ] || say "Nothing more to do: the plugin keeps the pointer current at every session start."

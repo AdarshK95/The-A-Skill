@@ -60,7 +60,7 @@ Every stage ends in a hard stop. The agent never starts the next stage itself; i
 
 Most AI coding skills are just big prompt files that burn your context window and only show you what the model misunderstood *after* it has already edited ten files. The A Skill pairs lightweight on-demand skills with deterministic local hooks so you stay in control from the first second:
 
-- **See what the agent understood before it acts (`a:breakdown`) — built for voice input and long brain-dumps:** dictate a prompt, or drop a long, messy message with several asks, and a zero-token hook notices on its own. Before any work, the agent prints a short labelled block: `Task` (what kind of job), `Sub-tasks` (how it split your request, in your words), `Read as` (every informal or misheard word and what it took it to mean), `My plan` (one line: what it understood and what it will do first) and `Next`. If it got something wrong, you stop or correct it right there, instead of finding out after the work is done. Short prompts are never interrupted. A message you send while the agent is working is sorted against that work (a correction, an addition, a quick question, a side task, or a separate feature with three choices for how to run it), shown in its own `Mid-run message` block and written to the feature file's Tasks list, so the running work is finished and never silently dropped.
+- **See what the agent understood before it acts (`a:breakdown`) — built for voice input and long brain-dumps:** dictate a prompt, or drop a long, messy message with several asks, and a zero-token hook notices on its own. Before any work, the agent prints a short labelled block: `Task` (what kind of job), `Sub-tasks` (how it split your request, in your words), `Read as` (every informal or misheard word and what it took it to mean) and `Next`. If it got something wrong, you stop or correct it right there, instead of finding out after the work is done. Short prompts are never interrupted, and every message you type gets a short Plan line below (`hooks/plan.md`), so you see what it will do before it does it. A message you send while the agent is working is sorted against that work (a correction, an addition, a quick question, a side task, or a separate feature with three choices for how to run it), shown in its own `Mid-run message` block and written to the feature file's Tasks list, so the running work is finished and never silently dropped.
 - **Zero-token hooks for routine commands & guardrails:** `/a:status`, `/a:resume`, `/a:help`, context-window alerts (60 / 80 / 90 / 95%), per-turn cost & token summaries, and the GitHub update check (one background lookup at every session start) all run in local bash hooks — instant answers, zero model calls, zero wasted tokens.
 - **Context stays lean even on big codebases:** Skills load strictly on demand. Code files over 100 lines automatically get a top-of-file **Contents** block of definitions (verified byte-identical outside the block) so the agent jumps straight to the symbol it needs instead of reading whole files. Subagents follow the **A-OUT** report contract, writing structured reports to disk so the main chat only reads the lines that matter.
 - **Effortless `/clear` and cross-project continuity:** When context fills up, `/a:prepare-clear` saves clean state and the next fresh session automatically finds and offers your latest open work across projects — stripping stale `[live ...]` process notes and warning you if the saved state is older than the work.
@@ -71,6 +71,8 @@ Most AI coding skills are just big prompt files that burn your context window an
 - **Effort that fits the task:** a small exact change just happens, a small change across a few files takes a quick lane with a short plan in the reply, and a new feature gets a full plan. A bug gets its cause found first, with no code changed.
 - **Honest by rule:** every claim has to trace to something the agent actually read or ran in the session, otherwise it says "not verified". Errors and fallbacks are never swallowed. Every reply ends with the same short summary: what you must decide, what was decided for you, what is done, what is not, and what is next.
 - **Safe, optional self-updates:** when a newer version exists, the agent pauses your first request once and asks: Yes, No, Don't ask me again (auto-update always, never update, or keep asking), or Snooze for 4 weeks. "Newer" means the copy that actually runs is behind GitHub (a clone you registered as a folder is compared by its own commit, a plugin-manager copy by its record), so an up-to-date install never asks; a check that cannot finish (offline, no access, a timeout) shows nothing and writes the reason to `~/.claude/a-skill/update-check.log`. Your choice lives in one line you can edit, `~/.claude/a-skill/update-preference`. Updates happen only before work starts, never in the middle of it, and touch only the plugin, never your project.
+- **One master skill instead of a pile of competing ones:** many skills are written by many people for different scopes, and dropping them in as they are makes them fight over the same task. The skill extractor (`/a:extractor`) studies a skill you give it, works out its goal, method and taste, weighs it against The A Skill, and asks what you want from it before anything is added. What it adds lives in its own folder that updates never touch, so The A Skill works fine without it.
+- **Only the checks a change needs, never the whole suite by default:** a small change used to start the project's whole test run, which cost time and tokens and proved nothing about a change no test looks at. Now a project groups its own checks into buckets under `checks:` in `.a/project.md`, named for the part of the product they protect (the agent proposes them from your product and you confirm; none are built in), with one `full check` that runs everything. After a change the agent runs only the buckets that cover it, runs nothing when no test reads what changed (and says so), and always says what ran and what did not. The whole rule is one on-demand file, `skills/docs/checks.md`, which also records why it exists and when to realign it (cut it back) if it ever grows complicated.
 
 ## Auto skills (nobody types these)
 
@@ -78,7 +80,7 @@ The A Skill itself is an always-on auto skill that picks the right phase for the
 
 | Skill | Starts when | Does |
 | --- | --- | --- |
-| `a:breakdown` | the breakdown hook flags a big or messy message (size or pattern, no model call), one message holds several separate asks, or a message arrives while work runs or is still open | splits the request into its goal, numbered requirements in build order, assumptions and questions with defaults, orders the separate goals quickest to biggest and starts the first (it stops only if a question blocks it). Always opens with a labelled block in a code fence that you can stop on: Task (new major task, continuation, subtask or side task), Sub-tasks (the count, then one numbered line per ask), Read as (each informal term and what it was taken to mean), My plan (one line: what it understood and what it will do first), and Next (continuing, or breaking this down). You can also type `/a:breakdown` |
+| `a:breakdown` | the breakdown hook flags a big or messy message (size or pattern, no model call), one message holds several separate asks, or a message arrives while work runs or is still open | splits the request into its goal, numbered requirements in build order, assumptions and questions with defaults, orders the separate goals quickest to biggest and starts the first (it stops only if a question blocks it). Always opens with a labelled block in a code fence that you can stop on: Task (new major task, continuation, subtask or side task), Sub-tasks (the count, then one numbered line per ask), Read as (each informal term and what it was taken to mean), and Next (continuing, or breaking this down); below it, outside the box, the Plan line. You can also type `/a:breakdown` |
 | `a:build-review` | the last step of every `/a:build` | checks the build is complete as planned, the tests were done and Done is met. You can also run `/a:build-review` by hand |
 | `a:docs` | before any skill creates, reads or updates the project records | where the records live (feature file, board, ledger, decisions, lessons), their shape, and when to write them |
 | `a:report` | before a subagent or a script whose output the agent will read | report file or direct answer, and how to read a report without reading it whole |
@@ -107,6 +109,7 @@ The A Skill itself is an always-on auto skill that picks the right phase for the
 | `/a:prepare-clear` | before `/clear` (suggested at 80 percent of the context, ordered at 95): brings the work file up to date and marks it waiting for the next session |
 | `/a:handoff` | the prepare-clear steps, then the path and a starter prompt for another session or person |
 | `/a:skill-update` | check whether a newer release of The A Skill exists and, only on your yes, update the plugin (never your project). A `SessionStart` hook (`hooks/update-check.sh`, with `hooks/update-lib.sh`) also checks GitHub in the background at every session start (never waited for; a failed one is simply tried again at the next start, and only the log, `~/.claude/a-skill/update-check.log`, says why). When an update is available the agent asks once (Yes, No, Don't ask me again, Snooze for 4 weeks); the saved choice is the one line in `~/.claude/a-skill/update-preference` (`ask`, `auto`, `never` or `snooze-until yyyy-mm-dd`), which you can edit any time |
+| `/a:extractor` | add a skill someone else wrote (its name, a SKILL.md, a folder, a link or pasted text): it works out what the skill is for and how it works, weighs it against the A Skill, reports collisions and whether it is safe to use as is, and on your yes installs it as an add-on, unchanged or adapted, into `~/.a-skill/extensions/` (outside the plugin, so updates never touch it). `/a:extractor list`, `off <name>`, `on <name>`. A `SessionStart` hook (`hooks/extensions.sh`) tells the model one line per add-on that is on, and the model reads its file only when its moment comes |
 
 ### Commit loop (runs only when you type it)
 
@@ -135,6 +138,21 @@ Aim it so it does not run on the whole project: give one or more folders (`src/b
 | 5 Emit docs | Only with `--emit-docs`: readable project and component references written from the cards. | Full reference documents when you want them, not by default. |
 
 Writes only under `_docs/review/` (or `--out <dir>`); fixes nothing. Details: `skills/rootcause-leave-no-stone-unturned/`.
+
+### Skill extractor (`/a:extractor`)
+
+`/a:extractor` brings in someone else's skill without copying it blindly. Why it exists: skills are written by many people for different scopes and tasks, and when several of them are installed side by side they compete for the same work and make it worse. The aim is one master skill, The A Skill, with add-ons on top of it.
+
+What it does, in order:
+1. Read the skill you give it and work out its crux: what it is for, how it helps, what it actually does.
+2. Compare it with The A Skill and note where they overlap, conflict or over-complicate.
+3. Ask you what you want from it before it builds anything.
+4. Report what it does, how it works, where it would collide with The A Skill, whether it is safe to bring in as it is, and how to bring it in safely.
+5. On your yes, install it as an add-on: unchanged when nothing collides, otherwise adapted to your workflow.
+
+Add-ons live in one central folder outside the plugin, so an update to The A Skill never changes or removes them. Each session the model sees one line per add-on and opens the full file only when it is needed. An add-on never adds, replaces or skips an A Skill stage.
+
+Type `/a:extractor` with a skill's name (it finds the official source on the web and fetches it), a skill folder, a SKILL.md, a link or pasted text; `/a:extractor list`, `off <name>` and `on <name>` manage what is installed. Add-ons live in `~/.a-skill/extensions/` (one line each in its `index.md`); removing one is by hand: delete its folder and its line. Once the installer has added its rules (re-run it after updating), installing, turning off and turning on are meant to ask no permission; check this the first time you install one.
 
 ## Try it
 
@@ -172,7 +190,7 @@ Every line should say OK.
 
 ### After either install
 
-Start a new chat (in VS Code also reload the window). The commands appear as `/a:plan`, `/a:build` and so on. To check the install, type `/a:status` and `/a:resume`: both should answer with no error lines. To update later, run `git pull` in the clone and the installer again, or type `/a:skill-update`.
+Start a new chat (in VS Code also reload the window). The commands appear as `/a:plan`, `/a:build` and so on. To check the install, type `/a:status` and `/a:resume`: both should answer with no error lines. Updates happen by themselves by default (see "Updates" under how a session runs; set `ask` or `never` in `~/.claude/a-skill/update-preference` to change that). To update by hand, run `git pull` in the clone and the installer again, or type `/a:skill-update`.
 
 On a Mac nothing else is needed: the hooks run on the bash 3.2 and BSD tools the system ships (`tests/portable-lint.sh` fails the change that adds a bash 4 feature or a GNU-only option; `hooks/portable.sh` holds the few forms that differ). `install.sh` edits `settings.json` with `perl` (on every Mac); `python3` is needed only by `skills/context/bg.py`. Known differences on a Mac: lower-casing in the hooks is for ASCII letters only (a capital letter with an accent in a folder name is not folded), `install.sh` writes `settings.json` with its keys sorted (the content is the same; a backup `settings.json.bak-a-skill` is written first), `install.sh` does not keep another plugin's status line under ours (`-Chain` is Windows only) and the open-work offer at session start looks only at the chat's own project (the scan of other projects needs a drive letter). To check a Mac install, run `bash tests/mac-smoke.sh` in the clone: every line should say OK.
 
@@ -196,10 +214,12 @@ Until official support lands for other IDEs, the easiest way to get started is t
 
 - `hooks/session.md`: the rules, printed once at session start, clear and compact.
 - `hooks/turn.md`: the intake rule (split the asks, detect a task switch), printed on every message. Item 8 points to `hooks/answer-check.md` when you answer a question.
+- `hooks/plan.sh` and `hooks/plan.md`: after each message you type (not a slash command, an agent's report or a task notice; `hooks/typed.sh` tells them apart), the agent weighs its steps, what already exists and is reused, what is new and what it leaves out, silently, and prints only a short note in the voice of Jarvis (one to three sentences, calm and dry, stating only what it has actually checked), outside any code box so it wraps. Nothing the note does not cover gets done; if more is needed it prints a new one first. Tested by `tests/plan-fixtures.sh`. In an app without hooks (installed by `install.ps1` for other hosts), `plan.md` is part of the always-on rule only after `install.ps1` is run again.
 - `hooks/context-gate.md`: the four context-gate texts: hints to you at 60, 80 and 90 percent, the hand-off order at 95 percent (the check is in `hooks/hooks.json`).
 - `hooks/answer-check.md`: how to check that your reply answers the question that was asked; read by the model only when you reply to one (turn.md item 8).
 - `hooks/hooks.json`: that hook, plus a one-line reminder on every message.
-- `skills/*/SKILL.md`: the 22 commands and the `docs` skill (the records rules every skill reads first).
+- `skills/*/SKILL.md`: the 25 commands and the `docs` skill (the records rules every skill reads first).
+- `skills/docs/checks.md`: how a stage chooses which checks to run: a project's `checks:` buckets and its one `full check` in `.a/project.md`, run only what a change needs, say what did not run. Read only when a stage is about to run a check (the `docs` skill points to it); it also records why it exists and when to cut it back.
 - `templates/`: the files the skills create in your project: `.a/project.md`, and the records under `_docs/` (board, ledger, work file, constitution, decisions, deferred decisions, lessons, implementation log, API).
 - `skills/rootcause-leave-no-stone-unturned*/`: the whole-project review (SKILL.md, `phases/`, `scripts/` map.sh and tree-guard.sh, `rubric.md`); `templates/review-card.md` and `templates/review-report.md`.
 - `tests/check_skill.sh`: checks every skill's frontmatter (including the documented 1,536-character description cap), pins the load-bearing sentences, and reports sizes (no size cap). Run it before every change.
@@ -212,7 +232,7 @@ Until official support lands for other IDEs, the easiest way to get started is t
 
 | Path in your project | Created by | What it holds and how it operates |
 | --- | --- | --- |
-| `.a\project.md` | first `/a:plan` | Records folder, scope wall, check command, standing rules. Read once at the start of a plan. |
+| `.a\project.md` | first `/a:plan` | Records folder, scope wall, checks (the full check and any buckets), standing rules. Read once at the start of a plan. |
 | `_docs\board.md` | first `/a:plan` | Every work: In progress, Planned, Finished, Deferred, To do. Read by `/a:status`. |
 | `_docs\activity\<yyyy>-<mm>\_ledger.md` | each `/a:plan` | One row per work file that month; status edited in place. |
 | `_docs\activity\<yyyy>-<mm>\<yyyy>-<mm>-<dd>\<nn>-<slug>.md` | each `/a:plan` | One file per piece of work. Ends with Current state, which a new chat continues from. Written at gates only. |
@@ -222,9 +242,9 @@ Until official support lands for other IDEs, the easiest way to get started is t
 
 ### The whole flow
 
-1. **Session starts:** `session.md` is injected once, and every later message gets `turn.md`.
+1. **Session starts:** `session.md` is injected once, and every later message gets `turn.md`; each message you type also gets `plan.md`.
 2. **A message arrives:** the agent says its route in one line (answer, small change, plan first, or find the cause).
 3. **The user types a command:** only that skill's body (about 1 KB) is read.
 4. **Every reply:** ends with three lines: Done, Not done or not checked, Next.
 5. **After `/clear`:** `session.md` is injected again, and "Continue <work file path>" resumes from the work file's header, Plan head and Current state; `/a:status` and `/a:status <number>` print the board or one work with no model call, with a Continue line to paste.
-6. **First message of a session:** if the copy that runs is behind GitHub, `update-notice.sh` shows one line on screen (and nothing when the check could not run), and the agent asks once whether to update (or updates, if you chose auto-update). Your saved choice can silence it.
+6. **Updates:** by default the skill updates itself. At every session start the background check (`update-check.sh`) looks at GitHub and, when the copy that runs is behind, updates it silently: no question, no model call, no wait. The new version loads in your next chat or after `/reload-plugins`. You can change this in the one-line file `~/.claude/a-skill/update-preference` (under `CLAUDE_CONFIG_DIR` if set): `auto` (the default, also when the file is missing), `ask` (the first message shows one line and the agent asks before updating, every time there is an update) or `never` (no check at all, no update, no question). Local edits in a clone are never overwritten: an update that would do so is skipped and logged in `a-skill/update-check.log`.

@@ -57,8 +57,14 @@ printf 'Feature: Test feature\nPhase: Closed\n' > "$PROJ/_docs/activity/2026-12/
 out=$(fire c2 "$dump")
 [[ $out != *'Test feature'* ]] && ok "closed work is not shown" || bad "closed work shown"
 PROJ=""; out=$(fire c3 "$dump")
-[[ $out == *"My plan:"* && $out == *"five indented labelled lines"* ]] && ok "injected text asks for the My plan line (understood + what happens first)" || bad "injected text is missing the My plan line"
+[[ $out == *"four indented labelled lines"* && $out == *"the Plan line as hooks/plan.md says"* && $out != *"My plan"* ]] && ok "injected text asks for a four-line box and the Plan line below it (feature 29)" || bad "injected text still has My plan in the box, or no Plan line" "$out"
 [[ $out == *"Read as"* && $out != *"Open work, for reference"* ]] && ok "no project: still asks for the first line, no open work" || bad "no-project case"
+# feature 29 R7: an agent's report or a task notice is not the user's words: the breakdown stays quiet, however long it is
+rep='Another Claude session sent a message:\n<agent-message from="x">\nreport with many words also also also and then maybe i think etcetera'
+for p in "$rep" '<agent-message from="x">\n[Subagent hand-back] report also also also maybe i think etcetera' '<system-reminder>\n[SYSTEM NOTIFICATION - NOT USER INPUT]\nalso also also maybe i think etcetera?' '<task-notification>\nalso also also maybe i think?'; do
+  out=$(fire r7 "$(printf '%b' "$p") $(printf 'word %.0s' $(seq 1 150))")
+  [ -z "$out" ] && ok "agent report or task notice stays quiet: ${p:0:30}" || bad "fired on an agent report or task notice: ${p:0:30}"
+done
 # a project that names its docs folder with the older key docs_root: (feature 2)
 PROJ="$tmp/proj2"; mkdir -p "$PROJ/.a" "$PROJ/docs/activity/2026-12/2026-12-03"
 printf 'name: x\ndocs_root: docs/\n' > "$PROJ/.a/project.md"

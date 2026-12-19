@@ -7,7 +7,7 @@ pass=0; fail=0
 ok() { pass=$((pass+1)); printf 'ok    %s\n' "$1"; }
 bad() { fail=$((fail+1)); printf 'FAIL  %s\n' "$1  <- $2"; }
 export HOME=$tmp/home; mkdir -p "$HOME" "$tmp/bin" "$tmp/cfg"
-unset CLAUDE_CODE_EXECPATH CLAUDE_CONFIG_DIR
+unset CLAUDE_CODE_EXECPATH CLAUDE_CONFIG_DIR USERPROFILE   # a Mac has no USERPROFILE; with it, install.sh would touch the real Windows home (feature 30)
 S=$tmp/cfg/settings.json
 log=$tmp/claude.log
 # the stub: records its arguments; STUB_FAIL_ADD, STUB_FAIL_UPDATE and STUB_FAIL_INSTALL make that call exit 1
@@ -38,14 +38,15 @@ reset; o=$(run); rc=$?
 [ "$rc" -eq 0 ] && [[ $o == *"Done."* ]] && ok "install: exit 0 and Done" || bad "install exit" "rc=$rc $o"
 grep -q "^plugin marketplace add $here\$" "$log" && grep -q '^plugin install a@a-skill --scope user$' "$log" && ok "install: the two claude commands, as install.ps1 runs them" || bad "claude commands" "$(cat "$log" 2>/dev/null)"
 [ "$(jget "$S" '$s->{statusLine}{type}')" = command ] && [[ $(jget "$S" '$s->{statusLine}{command}') == *"a-skill/statusline.sh"* ]] && ok "install: statusLine entry written with the marker" || bad "statusLine entry" "$(cat "$S" 2>/dev/null | head -c 300)"
-[ "$(jget "$S" 'scalar @{$s->{permissions}{allow}}')" = 3 ] && ok "install: the three failure-record permission rules added" || bad "permission rules" "$(cat "$S" | head -c 300)"
+[ "$(jget "$S" 'scalar @{$s->{permissions}{allow}}')" = 7 ] && ok "install: the seven permission rules added (failure records, add-on folder, add-ons command)" || bad "permission rules" "$(cat "$S" | head -c 300)"
+[ "$(jget "$S" 'join("\n", @{$s->{permissions}{allow}})' | grep -c -e '^Write(~/.a-skill/extensions/\*\*)$' -e '^Bash(bash ~/.a-skill/bin/extensions.sh:\*)$')" = 2 ] && ok "install: the add-on folder and the add-ons command are among them (feature 30)" || bad "add-on rules" "$(cat "$S" | head -c 600)"
 [ -f "$tmp/cfg/a-skill/statusline.sh" ] && [ "$(cat "$tmp/cfg/a-skill/plugin-root")" = "$here" ] && ok "install: the stable status line file and the plugin pointer" || bad "stable files" "$(ls "$tmp/cfg/a-skill" 2>&1)"
 pp=$(cat "$HOME/.a-skill/patterns-path" 2>/dev/null); [ -n "$pp" ] && [ -f "$pp" ] && ok "install: patterns-path names an existing file" || bad "patterns-path" "got '$pp'"
 [ ! -e "$S.bak-a-skill" ] && ok "install: no backup when there was no settings.json" || bad "backup" "unexpected backup"
 
 # 3. the same install again (ours is there): updated, nothing doubled
 o=$(run --targets statusline); rc=$?
-[ "$rc" -eq 0 ] && [[ $o == *"statusLine updated"* ]] && [ "$(jget "$S" 'scalar @{$s->{permissions}{allow}}')" = 3 ] && [ -f "$S.bak-a-skill" ] && ok "a second run updates and keeps three rules, with a backup" || bad "second run" "rc=$rc $o"
+[ "$rc" -eq 0 ] && [[ $o == *"statusLine updated"* ]] && [ "$(jget "$S" 'scalar @{$s->{permissions}{allow}}')" = 7 ] && [ -f "$S.bak-a-skill" ] && ok "a second run updates and keeps seven rules, with a backup" || bad "second run" "rc=$rc $o"
 
 # 4. another status line is refused without --force, settings.json untouched
 reset; printf '{"statusLine":{"type":"command","command":"mystatus"},"theme":"dark"}' > "$S"; cp "$S" "$tmp/orig.json"
@@ -69,9 +70,10 @@ o=$(run --targets statusline); rc=$?
 [ "$rc" -eq 0 ] && [[ $o == *"statusLine added"* ]] && ok "an empty settings object: added" || bad "empty object" "rc=$rc $o"
 
 # 8. uninstall takes out ours, the rules and the stable files; a status line that is not ours stays
-reset; run > /dev/null
+reset; run > /dev/null; mkdir -p "$HOME/.a-skill/bin" "$HOME/.a-skill/extensions/kept"; : > "$HOME/.a-skill/bin/extensions.sh"; : > "$HOME/.a-skill/extensions/kept/SKILL.md"
 o=$(run --uninstall); rc=$?
 [ "$rc" -eq 0 ] && [ "$(jget "$S" '$s->{statusLine}')" = UNDEF ] && [ "$(jget "$S" 'scalar @{$s->{permissions}{allow}}')" = 0 ] && [ ! -e "$tmp/cfg/a-skill" ] && grep -q '^plugin uninstall a@a-skill$' "$log" && grep -q '^plugin marketplace remove a-skill$' "$log" && ok "uninstall: entry, rules and stable files gone; plugin and marketplace removed" || bad "uninstall" "rc=$rc $o $(ls "$tmp/cfg")"
+[ ! -e "$HOME/.a-skill/bin/extensions.sh" ] && [ -f "$HOME/.a-skill/extensions/kept/SKILL.md" ] && ok "uninstall: the add-ons command's fixed copy is removed, the add-ons stay (feature 30)" || bad "add-ons on uninstall" "$(ls -R "$HOME/.a-skill" 2>&1)"
 reset; printf '{"statusLine":{"type":"command","command":"mystatus"}}' > "$S"; cp "$S" "$tmp/orig.json"
 o=$(run --targets statusline --uninstall); rc=$?
 [ "$rc" -eq 1 ] && cmp -s "$S" "$tmp/orig.json" && ok "uninstall leaves a status line that is not ours (exit 1)" || bad "uninstall not ours" "rc=$rc $o"

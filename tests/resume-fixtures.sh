@@ -89,7 +89,7 @@ o=$(A_SKILL_LEARNING=1 rr "/a:resume" "$c" "$r"); [ -z "$o" ] && ok "a learning 
 # 15 a missing library is said, never silent (a half-copied plugin folder)
 mkdir -p "$tmp/pr/hooks"; cp "$here/hooks/resume.sh" "$here/hooks/start.sh" "$here/hooks/learn-lib.sh" "$tmp/pr/hooks/" 2>/dev/null
 o=$(PR="$tmp/pr" rr "/a:resume" "$c" "$r"); has "$o" '"decision"' && has "$o" "work-lib.sh" && ok "resume.sh says so when work-lib.sh is missing" || bad "missing lib (resume)" "$(cut1 "$o")"
-o=$(printf '{}' | CLAUDE_PROJECT_DIR="$c" CLAUDE_CONFIG_DIR="$tmp/cfg" CLAUDE_PLUGIN_ROOT="$tmp/pr" bash "$tmp/pr/hooks/start.sh"); has "$o" "work-lib.sh" && ok "start.sh says so when work-lib.sh is missing" || bad "missing lib (start)" "$(cut1 "$o")"
+# (start.sh no longer uses work-lib.sh since 0.3.13: the open work is offered by /a:resume only)
 # 16 R1: one row per project (the newest edited open work of each), newest edit first; the chat folder is listed once
 new r16; mkw "$r/pa/_docs/$D/2026-11-01/01-a.md" "PA-OLD" Implement no "2026-11-01 10:00"; mkw "$r/pa/_docs/$D/2026-11-02/01-a.md" "PA-NEWEST" Implement no "2026-11-02 10:00"
 mkw "$r/pa/_docs/$D/2026-11-03/01-a.md" "PA-MID" Implement no "2026-11-03 10:00"; mkw "$r/pb/_docs/$D/2026-11-07/01-b.md" "PB-ONLY" Implement no "2026-11-07 10:00"

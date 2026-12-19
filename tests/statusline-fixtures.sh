@@ -50,7 +50,8 @@ c=$(newcfg i 'echo hello'); run "$c" i1 > /dev/null; printf '%s\n' 'true' > "$c/
 ps=$(command -v powershell.exe || command -v pwsh)
 if [ -z "$ps" ]; then echo "skipped: no powershell (installer cases)"; else
   w() { cygpath -w "$1" 2>/dev/null || printf '%s' "$1"; }
-  inst() { "$ps" -NoProfile -ExecutionPolicy Bypass -File "$(w "$here/install-statusline.ps1")" -PluginRoot "$(w "$here")" "$@" 2>&1; }
+  mkdir -p "$tmp/home"   # the installer's uninstall touches <USERPROFILE>\.a-skill\bin (feature 30): a temporary home, so the real one is never touched
+  inst() { USERPROFILE="$(w "$tmp/home")" "$ps" -NoProfile -ExecutionPolicy Bypass -File "$(w "$here/install-statusline.ps1")" -PluginRoot "$(w "$here")" "$@" 2>&1; }
   cog='[ -x \"C:\\x\\cognee-statusline.sh\" ] && exec \"C:\\x\\cognee-statusline.sh\" || true'
   s="$tmp/e1/settings.json"; mkdir -p "$tmp/e1"; printf '{"statusLine":{"type":"command","command":"%s","refreshInterval":2}}\n' "$cog" > "$s"
   o=$(inst -SettingsPath "$(w "$s")"); [[ $o == *"-Chain"* ]] && grep -q cognee-statusline "$s" && ok "installer: another status line is refused and -Chain is named" || bad "refuse" "$o"
@@ -75,6 +76,18 @@ if [ -z "$ps" ]; then echo "skipped: no powershell (installer cases)"; else
   printf '{"statusLine":{"type":"command","command":"echo other-b"}}\n' > "$s.bak-a-skill-2"
   inst -SettingsPath "$(w "$s")" -Chain -ChainFrom "$(w "$s.bak-a-skill")" > /dev/null
   grep -q 'other-b' "$s.bak-a-skill-2" && grep -q 'cognee-statusline' "$s.bak-a-skill-3" && ok "installer: a second foreign backup is kept as .bak-a-skill-3, the first one untouched" || bad "backup numbering" "$(ls "$tmp/e4")"
+  # feature 30: the seven permission rules (failure records, add-on folder, add-ons command) are added, and -Remove takes them
+  # out with the add-ons command's fixed copy, while the add-ons themselves stay
+  s="$tmp/e5/settings.json"; mkdir -p "$tmp/e5"; printf '{}\n' > "$s"
+  inst -SettingsPath "$(w "$s")" > /dev/null
+  al=$(perl -MJSON::PP -e 'local $/; my $j=decode_json(<STDIN>); print join("\n", @{$j->{permissions}{allow}})' < "$s")
+  [ "$(printf '%s\n' "$al" | grep -c .)" = 7 ] && printf '%s\n' "$al" | grep -qx 'Write(~/.a-skill/extensions/\*\*)' && printf '%s\n' "$al" | grep -qx 'Bash(bash ~/.a-skill/bin/extensions.sh:\*)' \
+    && ok "installer: the seven permission rules, with the add-on folder and the add-ons command" || bad "ps1 rules" "$al"
+  mkdir -p "$tmp/home/.a-skill/bin" "$tmp/home/.a-skill/extensions/kept"; : > "$tmp/home/.a-skill/bin/extensions.sh"; : > "$tmp/home/.a-skill/extensions/kept/SKILL.md"
+  inst -SettingsPath "$(w "$s")" -Remove > /dev/null
+  al=$(perl -MJSON::PP -e 'local $/; my $j=decode_json(<STDIN>); my $a=$j->{permissions}{allow}; print ref($a) ? scalar(@$a) : 0' < "$s")
+  [ "$al" = 0 ] && [ ! -e "$tmp/home/.a-skill/bin/extensions.sh" ] && [ -f "$tmp/home/.a-skill/extensions/kept/SKILL.md" ] \
+    && ok "installer -Remove: the rules and the fixed copy go, the add-ons stay" || bad "ps1 remove" "rules=$al $(ls -R "$tmp/home/.a-skill" 2>&1)"
 fi
 
 echo "$pass passed, $fail failed"; [ "$fail" -eq 0 ]

@@ -34,4 +34,5 @@ WORKFLOW
 ── OTHER ━━━━━━━━━━━━━━━━━━━
 ▸ /a:rootcause-leave-no-stone-unturned ---- whole-project review
 ▸ /a:skill-update ------------------------- check for a newer release and update on your yes
+▸ /a:extractor --------------------------- add someone else's skill: explains it, then installs it as an add-on on your yes
 ▸ /a:help ------------------------------- this list

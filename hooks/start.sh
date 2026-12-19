@@ -6,7 +6,7 @@
 # 1b. The learning folder and its session-start instincts (only when learning is on).
 # The open work is not searched here: /a:resume (hooks/resume.sh) does that when the user asks for it.
 [ -n "$A_SKILL_LEARNING" ] && exit 0
-_tm_e0=${EPOCHREALTIME//[!0-9]/}   # the timing of this start begins here (startup-timing.log)
+_tm_e0=${EPOCHREALTIME//[!0-9]/}   # the timing of this start begins here (startup-timing.log) # portable-ok: empty on bash 3.2, tm_start then reads the clock itself
 # the hook's input is not read: nothing here uses it, and a read could wait up to its timeout while the host keeps stdin open
 cfg="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"; st="$cfg/a-skill"
 root="${CLAUDE_PLUGIN_ROOT:-${0%/*}/..}"; root=${root//\\//}
@@ -33,6 +33,18 @@ for pair in statusline.sh:statusline-render.sh portable.sh:portable.sh; do
     [ "$have" = "$new" ] || cp "$here/$s" "$st/$dst"
   fi
 done
+# the add-ons command (feature 30) runs from a fixed copy in the home folder, so the installers' one allow rule
+# (Bash(bash ~/.a-skill/bin/extensions.sh:*)) names it whatever the plugin path or CLAUDE_CONFIG_DIR; refreshed when it differs
+xmsg=""
+if [ -f "$here/extensions.sh" ]; then
+  xb=${A_SKILL_BIN:-}   # tests set it to a temporary folder, so the real trusted copy is never written by a test
+  [ -n "$xb" ] || xb=$HOME/.a-skill/bin   # HOME: the folder ~ expands to when bash runs `bash ~/.a-skill/bin/extensions.sh`
+  have=""; [ -f "$xb/extensions.sh" ] && have=$(< "$xb/extensions.sh"); new=$(< "$here/extensions.sh")
+  if [ "$have" != "$new" ]; then
+    { [ -d "$xb" ] || mkdir -p "$xb"; } 2>/dev/null && cp "$here/extensions.sh" "$xb/extensions.sh" 2>/dev/null \
+      || xmsg="could not refresh $xb/extensions.sh, so /a:extractor cannot install add-ons until it is."
+  fi
+fi
 
 tm_mark "1 pointer and status line copy"
 
@@ -65,6 +77,9 @@ if [ -f "$cfg/plugins/installed_plugins.json" ] && [ -f "$here/update-check.sh" 
   . "$here/update-lib.sh"
   [ -e "$st/last-update-check" ] && rm -f "$st/last-update-check" 2>/dev/null   # day markers of the earlier designs: the check now runs at every start
   [ -e "$st/update-check-ok" ] && rm -f "$st/update-check-ok" 2>/dev/null
+  . "$here/update-pref.sh"; up_pref "$st"
+  # auto (the default): update-check.sh updates by itself in the background, silently; never: no lookup; ask: it only records that one exists
+  [ "$UP_PREF" = never ] && A_SKILL_UPDATE_CHECK_NOW=skip
   case "${A_SKILL_UPDATE_CHECK_NOW:-}" in
     1) bash "$here/update-check.sh" "$cfg" "$st" >/dev/null 2>&1;;      # a test: the check runs inside this start
     skip) ;;                                                          # a test: no check at all
@@ -77,15 +92,10 @@ if [ -f "$cfg/plugins/installed_plugins.json" ] && [ -f "$here/update-check.sh" 
       u_iv=${UP_VER:-$u_iv}
       u_vre='^[0-9A-Za-z._+-]{1,30}$'; u_what="a new version"
       [[ $u_nv =~ $u_vre && $u_iv =~ $u_vre && $u_nv != "$u_iv" ]] && u_what="version $u_nv (you have $u_iv)"
-      . "$here/update-pref.sh"; up_pref "$st"
       u_pf="$st/update-preference"; u_pf=${u_pf//\\//}
       u_to="Never update in the middle of work: this happens only now, before the user's first request, and the update loads after /reload-plugins or a new chat."
       case "$UP_PREF" in
-        never|snooze) ;;   # the user's standing choice: no line and no question
-        auto)
-          umsg="$u_what is available. Auto-update is on: updating before your first request."
-          uadd="A Skill: a newer update of The A Skill is available on GitHub ($u_what, marketplace $u_mkt). The user chose auto-update ($u_pf says auto), so that is standing consent: before working on the user's first request, read $root/skills/skill-update/SKILL.md and do its steps 1 and 4 without asking (update only the plugin, never touch any user project file), then tell the user in one line what changed and that /reload-plugins or a new chat loads it, then carry on with their request. $u_to"
-          ;;
+        never|snooze|auto) ;;   # silent: the user's choice, or the default background update (done by update-check.sh, no model, no line)
         *)
           umsg="$u_what is available. The agent will ask whether to update before starting your request."
           uadd="A Skill: a newer update of The A Skill is available on GitHub ($u_what, marketplace $u_mkt). Before you do anything the user's first message asks for, put that request on hold and ask them, with the question tool if you have it: Yes (update now) / No (not now, ask again next session) / Don't ask me again / Snooze for 4 weeks. If they pick Don't ask me again, ask a second question: Auto-update always / Never update / Keep asking me every time. Then act: Yes: read $root/skills/skill-update/SKILL.md and do its steps 1 and 4 (the yes is the consent), update only the plugin, never touch any user project file. No: nothing, and do not ask again in this session. Auto-update always: write the single word auto to $u_pf, then update as for Yes. Never update: write never to $u_pf. Keep asking: write ask to $u_pf. Snooze: write snooze-until followed by the date 28 days from today (yyyy-mm-dd) to $u_pf. After any choice, say once: You can change this later in $u_pf (one line: ask, auto, never, or snooze-until yyyy-mm-dd). Then carry on with the user's request that was on hold. $u_to"
@@ -127,6 +137,7 @@ um=""; add=""
 [ -n "$linst" ] && add="A Skill instincts:"$'\n'"$linst"
 [ -n "$lmsg" ] && um="$um The A Skill: $lmsg"
 [ -n "$cmsg" ] && um="$um The A Skill: $cmsg"
+[ -n "$xmsg" ] && um="$um The A Skill: $xmsg"
 [ -n "$umsg" ] && um="$um The A Skill: $umsg"
 [ -n "$uadd" ] && add="$add"$'\n'"$uadd"
 esc() { REPLY=${1//\\/\\\\}; REPLY=${REPLY//\"/\\\"}; REPLY=${REPLY//$'\n'/\\n}; REPLY=${REPLY//$'\t'/ }; }

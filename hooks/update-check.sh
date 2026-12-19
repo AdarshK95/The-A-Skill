@@ -30,6 +30,35 @@ classify() {
   esac
 }
 
+. "$here/update-pref.sh"; up_pref "$st"
+case "$UP_PREF" in never|snooze) rm -f "$avail" 2>/dev/null; fin pref-off;; esac   # the user's choice: no lookup at all
+
+# apply_update: the silent update of the default (auto) setting; runs here, in the background check, never in the model.
+# A clone is fast-forwarded when it has no local edits; a plugin-manager copy is updated with the claude program (saved by start.sh).
+# Sets AP_RES to updated or a short failure reason; prints nothing, never touches a project file.
+apply_update() {
+  local clone="" claude="" ld="$st/learning" ok=0
+  AP_RES=failed
+  if [ "$UP_KIND" = git ]; then clone=$root
+  elif [ "$stype" = "directory" ] && [ -d "$spath/.git" ]; then clone=$spath; fi
+  if [ -n "$clone" ]; then
+    [ -z "$(a_timeout 5 git -C "$clone" status --porcelain 2>/dev/null)" ] || { AP_RES=local-edits; return 1; }
+    GIT_TERMINAL_PROMPT=0 a_timeout 30 git -C "$clone" pull --ff-only >/dev/null 2>&1 || { AP_RES=pull-failed; return 1; }
+    ok=1
+  fi
+  if [ "$UP_KIND" != git ]; then
+    [ -f "$ld/claude-path" ] && read -r claude < "$ld/claude-path"
+    [ -f "$claude" ] || { claude=${CLAUDE_CODE_EXECPATH:-}; claude=${claude//\\//}; }
+    [ -f "$claude" ] || claude=$(command -v claude 2>/dev/null)
+    [ -n "$claude" ] || { AP_RES=no-claude; return 1; }
+    a_timeout 60 "$claude" plugin marketplace update "$UP_MKT" </dev/null >/dev/null 2>&1 || { AP_RES=marketplace-failed; return 1; }
+    a_timeout 90 "$claude" plugin update "a@$UP_MKT" </dev/null >/dev/null 2>&1 || { AP_RES=update-failed; return 1; }
+    ok=1
+  fi
+  [ "$ok" -eq 1 ] && AP_RES=updated
+  [ "$ok" -eq 1 ]
+}
+
 command -v git >/dev/null 2>&1 || fin no-git
 up_installed "$cfg" "$root" || { [ "$UP_ERR" = skipped ] && rm -f "$avail" 2>/dev/null; fin "${UP_ERR:-error}"; }
 
@@ -92,6 +121,11 @@ fi
 up_newer "$root" "$rsha"; nw=$?
 [ "$nw" -eq 2 ] && fin error
 [ -d "$st" ] || mkdir -p "$st" 2>/dev/null
+if [ "$nw" -eq 0 ] && [ "$UP_PREF" = auto ]; then
+  rm -f "$avail" 2>/dev/null
+  apply_update
+  fin "auto-$AP_RES" "$UP_KIND|${UP_SHA:0:7}>${rsha:0:7}"
+fi
 if [ "$nw" -eq 0 ]; then
   # the version of the new commit (its plugin.json), so the notice can name versions: from the folder's own git when it has the
   # commit, else the raw file of a GitHub source; empty when it cannot be read, and the notice then says "a new version"

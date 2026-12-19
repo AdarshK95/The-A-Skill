@@ -1,0 +1,4 @@
+When the user corrects you. Read once per chat, on the first genuine correction (the per-message rules, item 7), and follow it on every later one.
+
+1. First the work, then the note. Read again what the user asked for, in their own words (the Instructions of the work file, or the chat), and their correction. Check the whole of the current work against the correction, not only the part they pointed at: the same mistake is usually in more than one place. Change what is wrong, and say in your reply what else you changed.
+2. Then the record. Write one raw failure incident as failures.md beside this file says (the docs skill's Failure records), from templates/failure-incident.md in the A Skill's folder: Stage correction; Scope global, or project when it concerns this project's code, rules or environment; the user's words quoted in Evidence. Read it back, then add one line to your reply: Recorded <ID> at <path>. Never invent a correction.

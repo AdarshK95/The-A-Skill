@@ -23,6 +23,7 @@ BD_ANSWER_SECS=${BD_ANSWER_SECS:-1800}
 state=${BD_STATE_DIR:-${TMPDIR:-/tmp}}
 here="${CLAUDE_PLUGIN_ROOT:-${0%/*}/..}/hooks"; here=${here//\\//}
 . "$here/portable.sh"
+. "$here/typed.sh"
 
 IFS= read -r -d '' in
 [[ $in == *\"prompt\"* ]] || exit 0
@@ -97,6 +98,7 @@ quiet() { reason=$1; [ -n "$note" ] && printf '{"systemMessage":"%s"}' "$note"; 
 t=${p#"${p%%[![:space:]]*}"}
 lc "$p"; low=$REPLY
 [[ $low == *"skip breakdown"* || $low == *"no breakdown"* || $low == *"skip the breakdown"* ]] && quiet skipped
+a_not_typed "$t" && quiet agent                               # an agent's report or a task notice: not the user's words
 if [ "$midrun" = Y ]; then                                    # every mid-run message, whatever its size, commands too
   fired=Y reason=midrun
   inf="${here%/hooks}/skills/breakdown/inflight.md"
@@ -172,7 +174,7 @@ opentask
 
 ctx="A Skill breakdown hook: this message matched ($why)."
 [ -n "$cur" ] && ctx="$ctx Open work, for reference only; what the user just said wins as the reading of the ask, never as leave to drop that work (finish it first unless the user says to stop or pin it; ${here%/hooks}/skills/breakdown/inflight.md): $cur."
-ctx="$ctx Before any tool call, make the first block of your reply a heading line Breakdown followed by five indented labelled lines, each on its own line, and nothing else in the block. Print the whole block inside a fenced code block (three backticks, no language) so the line breaks and indentation survive the chat's markdown. Task: <new major task | continuation of \"<open work>\" | subtask of \"<open work>\" | side task>. Sub-tasks: <N>, then the N asks numbered one per line as short phrases of the user's words, never run together in one line. Read as: one line per misheard or informal term, \"term\" = what you took it to be, plus any scope you chose that the user did not state, or: nothing to resolve. My plan: one plain line, what you understood the user wants and what you will do first, in your own words (no more than one sentence each). Next: <continuing | breaking this down>. N counts only the asks the user made in their own words; pasted text, logs, lists and quoted output are material, never sub-tasks, and your own answer items are never counted. A side task is only a short unrelated interruption while open work carries on; a separate piece of work with its own deliverable is a new major task. Use the task-continuity call you already make under turn.md item 2; do not decide it twice. If the message is one ask or one deliverable, set Next to continuing and carry on. Otherwise set Next to breaking this down and run the a:breakdown skill, which ends with a brief and a stop."
+ctx="$ctx Before any tool call, make the first block of your reply a heading line Breakdown followed by four indented labelled lines, each on its own line, and nothing else in the block. Print the whole block inside a fenced code block (three backticks, no language) so the line breaks and indentation survive the chat's markdown. Task: <new major task | continuation of \"<open work>\" | subtask of \"<open work>\" | side task>. Sub-tasks: <N>, then the N asks numbered one per line as short phrases of the user's words, never run together in one line. Read as: one line per misheard or informal term, \"term\" = what you took it to be, plus any scope you chose that the user did not state, or: nothing to resolve. Next: <continuing | breaking this down>. Then, below the block and outside the fence, the Plan line as hooks/plan.md says. N counts only the asks the user made in their own words; pasted text, logs, lists and quoted output are material, never sub-tasks, and your own answer items are never counted. A side task is only a short unrelated interruption while open work carries on; a separate piece of work with its own deliverable is a new major task. Use the task-continuity call you already make under turn.md item 2; do not decide it twice. If the message is one ask or one deliverable, set Next to continuing and carry on. Otherwise set Next to breaking this down and run the a:breakdown skill, which ends with a brief and a stop."
 ctx=${ctx//\\/\\\\}; ctx=${ctx//\"/\\\"}
 # Display wording only (theme): the line the user sees is picked at random from a set that matches the message size.
 # Tiers by word count: small < BD_TIER_MED, medium < BD_TIER_LARGE, large < BD_TIER_HUGE, very large above (or over BD_CAP).

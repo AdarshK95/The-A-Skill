@@ -1,0 +1,7 @@
+The plan for a change to wording only: the text of a skill, a hook's text file, a template or an instruction file, with no script and no code. Read once per chat, when the plan is such a change.
+
+- The plan is the exact text, before and after, for every place that changes. Show it to the user in your reply, each place with what it fixes: they cannot judge wording they have not seen, and a description of a rule is not the rule.
+- Under Report write only: What exists today (the lines as they are, cited path:line, and the search that shows no other place says the same); Proposed change (per place, before and after); Verification; Known failure patterns. No read tables, Alternatives, Reuse candidates, Requirements or Items.
+- The check is the user reading the wording. Beside it: the checks that cover the changed text (the a:docs skill's checks.md), run before the first edit (so a failure that was already there is known) and after the last; a search that shows each removed line is gone; and, when the project's tests pin sentences, a pin for each new sentence that must not be dropped later.
+- No script, helper agent, detector or test run of replies goes into such a plan unless the user asked for one. If you think one is needed, offer it as a question (what it is, how it helps, what it costs) and plan without it.
+- Text that is read on every message or at every session start: say how much it grows or shrinks, and why.

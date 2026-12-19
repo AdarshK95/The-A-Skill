@@ -141,13 +141,13 @@ function Run-Claude([string[]]$a) {
     return [pscustomobject]@{ Code = $LASTEXITCODE; Out = $out.Trim() }
 }
 function Copy-Method($dest) {
-    # the skills, templates and the two rule texts, with the Claude plugin variable replaced by the real folder
+    # the skills, templates and the three rule texts (session, turn, plan), with the Claude plugin variable replaced by the real folder
     $rootFwd = ($dest -replace '\\', '/')
     if (Test-Path $dest) { Remove-Item -Recurse -Force $dest }
     New-Item -ItemType Directory -Force -Path $dest, (Join-Path $dest 'hooks') | Out-Null
     Copy-Item -Recurse (Join-Path $root 'skills') (Join-Path $dest 'skills')
     Copy-Item -Recurse (Join-Path $root 'templates') (Join-Path $dest 'templates')
-    foreach ($f in 'session.md', 'turn.md') { Copy-Item (Join-Path $root "hooks\$f") (Join-Path $dest "hooks\$f") }
+    foreach ($f in 'session.md', 'turn.md', 'plan.md') { Copy-Item (Join-Path $root "hooks\$f") (Join-Path $dest "hooks\$f") }
     # the known failure patterns: the read-only fallback when ~\.a-skill\patterns-path is missing
     if (Test-Path (Join-Path $root 'patterns.md')) { Copy-Item (Join-Path $root 'patterns.md') (Join-Path $dest 'patterns.md') }
     Get-ChildItem $dest -Recurse -Filter '*.md' | ForEach-Object {
@@ -255,7 +255,7 @@ if ($pick -contains 'antigravity') {
         }
         foreach ($p in $method, $plug) { if (Test-Path $p) { Do-It "remove $p" { Remove-Item -Recurse -Force $p } } }
     } else {
-        Do-It "method copy -> $method (skills, templates, the two rule texts, patterns.md)" { Copy-Method $method }
+        Do-It "method copy -> $method (skills, templates, the three rule texts, patterns.md)" { Copy-Method $method }
         $mFwd = $method -replace '\\', '/'
         foreach ($n in $names) {
             $src = [IO.File]::ReadAllText((Join-Path $root "skills\$n\SKILL.md"), [Text.Encoding]::UTF8)
@@ -267,7 +267,7 @@ if ($pick -contains 'antigravity') {
         Do-It "always-on rule -> $plug\rules\a-skill-rules.md" {
             New-Item -ItemType Directory -Force -Path (Join-Path $plug 'rules') | Out-Null
             [IO.File]::WriteAllText((Join-Path $plug 'plugin.json'), "{`n  `"name`": `"a-skill-rules`"`n}`n", $utf8)
-            $rule = [IO.File]::ReadAllText((Join-Path $method 'hooks\session.md'), [Text.Encoding]::UTF8) + "`n`n" + [IO.File]::ReadAllText((Join-Path $method 'hooks\turn.md'), [Text.Encoding]::UTF8)
+            $rule = [IO.File]::ReadAllText((Join-Path $method 'hooks\session.md'), [Text.Encoding]::UTF8) + "`n`n" + [IO.File]::ReadAllText((Join-Path $method 'hooks\turn.md'), [Text.Encoding]::UTF8) + "`n`n" + [IO.File]::ReadAllText((Join-Path $method 'hooks\plan.md'), [Text.Encoding]::UTF8)
             [IO.File]::WriteAllText((Join-Path $plug 'rules\a-skill-rules.md'), $rule, $utf8)
         }
         if (-not $DryRun) {
